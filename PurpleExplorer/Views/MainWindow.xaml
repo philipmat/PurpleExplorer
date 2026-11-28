@@ -56,13 +56,13 @@
                                 <i:Icon Value="fa-envelope" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Purge messages" Command="{Binding PurgeMessagesCommand}"
+                        <MenuItem Header="Purge Messages" Command="{Binding PurgeMessagesCommand}"
                                   CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-trash" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Purge dead-letter" Command="{Binding PurgeDeadLetterMessagesCommand}"
+                        <MenuItem Header="Purge DLQ" Command="{Binding PurgeDeadLetterMessagesCommand}"
                                   CommandParameter="{Binding #DlqMessagesGrid.SelectedItems}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-trash" />
@@ -81,12 +81,12 @@
                             IsEnabled="{Binding SelectedTopic, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
                 <DropDownButton.Flyout>
                     <MenuFlyout>
-                        <MenuItem Header="Create new subscription" Command="{Binding CreateSubscriptionCommand}">
+                        <MenuItem Header="Create New Subscription" Command="{Binding CreateSubscriptionCommand}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-plus" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Delete subscription" Command="{Binding DeleteSubscriptionCommand}">
+                        <MenuItem Header="Delete Subscription" Command="{Binding DeleteSubscriptionCommand}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-trash" />
                             </MenuItem.Icon>
