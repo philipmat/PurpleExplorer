@@ -194,6 +194,18 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         return purgedCount;
     }
 
+    public Task PurgeSelectedMessages(
+        ServiceBusConnectionString connectionString,
+        string topicPath,
+        string subscriptionPath,
+        IEnumerable<long> sequenceNumbers,
+        Action<long> onMessagePurged)
+    {
+        var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
+        return PurgeSelectedMessages(
+            connectionString, path, appSettings.TopicMessageFetchCount, sequenceNumbers, onMessagePurged);
+    }
+
     public async Task<long> TransferDlqMessages(
         ServiceBusConnectionString connectionString,
         string topicPath,

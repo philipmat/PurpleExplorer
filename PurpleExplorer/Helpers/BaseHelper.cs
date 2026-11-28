@@ -58,6 +58,39 @@ public abstract class BaseHelper
         return new ServiceBusClient(messagingConnectionString);
     }
 
+    protected async Task PurgeSelectedMessages(
+        ServiceBusConnectionString connectionString,
+        string path,
+        int batchSize,
+        IEnumerable<long> sequenceNumbers,
+        Action<long> onMessagePurged)
+    {
+        var remaining = new HashSet<long>(sequenceNumbers);
+        if (remaining.Count == 0) return;
+
+        await using ServiceBusClient client = GetServiceBusClient(connectionString);
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
+            path,
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+
+        while (remaining.Count > 0)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage> messages =
+                await receiver.ReceiveMessagesAsync(batchSize, TimeSpan.FromSeconds(5));
+            if (messages.Count == 0) break;
+
+            foreach (ServiceBusReceivedMessage message in messages)
+            {
+                // Abandoning a nonmatching message here could redeliver it during the scan.
+                if (!remaining.Contains(message.SequenceNumber)) continue;
+
+                await receiver.CompleteMessageAsync(message);
+                remaining.Remove(message.SequenceNumber);
+                onMessagePurged(message.SequenceNumber);
+            }
+        }
+    }
+
     /// <summary>
     /// Sends messages in size-safe batches. The Service Bus SDK rejects a single send whose combined
     /// payload exceeds the entity's maximum message size (e.g. 262144 bytes on the Standard tier), so we

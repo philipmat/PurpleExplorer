@@ -73,7 +73,9 @@ public class MainWindowViewModel : ViewModelBase
         CreateSubscriptionCommand = ReactiveCommand.CreateFromTask(CreateSubscription, canExecuteTopicAction);
         DeleteSubscriptionCommand = ReactiveCommand.CreateFromTask(DeleteSubscription, canExecuteTopicAction);
         AddMessageCommand = ReactiveCommand.CreateFromTask(AddMessage, canExecuteQueueLevelAction);
-        PurgeMessagesCommand = ReactiveCommand.CreateFromTask<string>(PurgeMessages, canExecuteQueueLevelAction);
+        PurgeMessagesCommand = ReactiveCommand.CreateFromTask<IList?>(PurgeActiveMessages, canExecuteQueueLevelAction);
+        PurgeDeadLetterMessagesCommand = ReactiveCommand.CreateFromTask(
+            () => PurgeMessages(true, []), canExecuteQueueLevelAction);
         TransferDeadLetterMessagesCommand =
             ReactiveCommand.CreateFromTask<IList?>(TransferDeadletterMessages, canExecuteQueueLevelAction);
 
@@ -218,7 +220,8 @@ public class MainWindowViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> CreateSubscriptionCommand { get; }
     public ReactiveCommand<Unit, Unit> DeleteSubscriptionCommand { get; }
     public ReactiveCommand<Unit, Unit> AddMessageCommand { get; }
-    public ReactiveCommand<string, Unit> PurgeMessagesCommand { get; }
+    public ReactiveCommand<IList?, Unit> PurgeMessagesCommand { get; }
+    public ReactiveCommand<Unit, Unit> PurgeDeadLetterMessagesCommand { get; }
     public ReactiveCommand<IList?, Unit> TransferDeadLetterMessagesCommand { get; }
 
     public event EventHandler? TreeSelectionInvalidated;
@@ -594,89 +597,108 @@ public class MainWindowViewModel : ViewModelBase
         }
     }
 
-    private async Task PurgeMessages(string isDlqText)
+    private Task PurgeActiveMessages(IList? selectedItems)
     {
-        var isDlq = Convert.ToBoolean(isDlqText);
-        string? purgingPath = null;
-        if (CurrentSubscription != null && CurrentTopic != null)
-            purgingPath = isDlq
-                ? $"{CurrentTopic.Name}/{CurrentSubscription.Name}/$DeadLetterQueue"
-                : $"{CurrentTopic.Name}/{CurrentSubscription.Name}";
+        if (selectedItems == null) return Task.CompletedTask;
 
-        if (CurrentQueue != null)
-            purgingPath = isDlq
-                ? $"{CurrentQueue.Name}/$DeadLetterQueue"
-                : $"{CurrentQueue.Name}";
+        Message[] selectedMessages = selectedItems.Cast<Message>().ToArray();
+        if (selectedMessages.Any(message => !Messages.Contains(message))) return Task.CompletedTask;
 
+        return PurgeMessages(false, selectedMessages);
+    }
+
+    private async Task PurgeMessages(bool isDlq, Message[] selectedMessages)
+    {
+        ServiceBusQueue? queue = CurrentQueue;
+        ServiceBusSubscription? subscription = CurrentSubscription;
+        ServiceBusTopic? topic = subscription?.Topic;
+        ServiceBusConnectionString? connectionString = queue?.ServiceBus?.ConnectionString
+            ?? topic?.ServiceBus?.ConnectionString;
+        if (connectionString == null || (queue == null && (subscription == null || topic == null))) return;
+
+        string purgingPath = queue != null ? queue.Name : $"{topic!.Name}/{subscription!.Name}";
+        if (isDlq) purgingPath += "/$DeadLetterQueue";
+
+        string purgeScope = selectedMessages.Length switch
+        {
+            0 => "ALL the messages",
+            1 => "the selected message",
+            _ => $"the {selectedMessages.Length} selected messages"
+        };
+        string selectionWarning = selectedMessages.Length > 0
+            ? "\nFinding selected messages can increase the delivery count of other messages."
+            : string.Empty;
         ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
             $"Purging messages from {purgingPath}",
-            $"Are you sure you would like to purge ALL the messages from {purgingPath}?");
+            $"Are you sure you would like to purge {purgeScope} from {purgingPath}?{selectionWarning}");
 
-        // Because buttonResult can be None or No
-        if (buttonResult != ButtonResult.Yes)
-        {
-            CurrentMessage = null;
-            return;
-        }
+        if (buttonResult != ButtonResult.Yes || queue != CurrentQueue || subscription != CurrentSubscription) return;
 
+        MessageCollection messageCollection = queue as MessageCollection ?? subscription!;
+        long purgedCount = 0;
         try
         {
             IsBusy = true;
-            LoggingService.Log($"Purging ALL messages in {purgingPath}... (might take some time)");
-            long purgedCount = -1;
-            if (CurrentSubscription != null && CurrentTopic != null)
+            LoggingService.Log($"Purging {purgeScope} in {purgingPath}... (might take some time)");
+            if (selectedMessages.Length > 0)
             {
-                ServiceBusConnectionString? connectionString = CurrentSubscription.Topic?.ServiceBus?.ConnectionString;
+                Dictionary<long, Message> messagesBySequenceNumber =
+                    selectedMessages.ToDictionary(message => message.SequenceNumber);
 
-                if (connectionString != null)
+                void OnMessagePurged(long sequenceNumber)
                 {
-                    purgedCount = await _topicHelper.PurgeMessages(
-                        connectionString,
-                        CurrentTopic.Name,
-                        CurrentSubscription.Name,
-                        isDlq);
+                    purgedCount++;
+                    messageCollection.RemoveMessage(sequenceNumber);
+                    Message message = messagesBySequenceNumber[sequenceNumber];
+                    Messages.Remove(message);
+                    if (CurrentMessage == message) CurrentMessage = null;
                 }
 
-                if (!isDlq)
-                {
-                    CurrentSubscription?.ClearMessages();
-                    if (CurrentSubscription != null) CurrentSubscription.MessageCount = 0;
-                }
+                if (queue != null)
+                    await _queueHelper.PurgeSelectedMessages(
+                        connectionString, queue.Name, messagesBySequenceNumber.Keys, OnMessagePurged);
                 else
+                    await _topicHelper.PurgeSelectedMessages(
+                        connectionString, topic!.Name, subscription!.Name, messagesBySequenceNumber.Keys, OnMessagePurged);
+
+                if (purgedCount != selectedMessages.Length)
                 {
-                    CurrentSubscription?.ClearDlqMessages();
-                    if (CurrentSubscription != null) CurrentSubscription.DlqCount = 0;
+                    throw new InvalidOperationException(
+                        $"Purged {purgedCount} of {selectedMessages.Length} selected messages. Refresh the messages and try again.");
                 }
             }
-
-            if (CurrentQueue != null)
+            else
             {
-                ServiceBusConnectionString? connectionString = CurrentQueue.ServiceBus?.ConnectionString;
-                if (connectionString != null)
-                {
-                    purgedCount = await _queueHelper.PurgeMessages(connectionString, CurrentQueue.Name, isDlq);
-                }
+                purgedCount = queue != null
+                    ? await _queueHelper.PurgeMessages(connectionString, queue.Name, isDlq)
+                    : await _topicHelper.PurgeMessages(connectionString, topic!.Name, subscription!.Name, isDlq);
 
-                if (!isDlq)
+                if (isDlq)
                 {
-                    CurrentQueue?.ClearMessages();
-                    if (CurrentQueue != null) CurrentQueue.MessageCount = 0;
+                    messageCollection.ClearDlqMessages();
+                    messageCollection.DlqCount = 0;
                 }
                 else
                 {
-                    CurrentQueue?.ClearDlqMessages();
-                    if (CurrentQueue != null) CurrentQueue.DlqCount = 0;
+                    messageCollection.ClearMessages();
+                    messageCollection.MessageCount = 0;
                 }
+
+                if (queue == CurrentQueue && subscription == CurrentSubscription)
+                    await FetchMessages();
             }
 
             LoggingService.Log($"Purged {purgedCount} messages in {purgingPath}");
-
-            // Refreshing messages
-            await FetchMessages();
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log($"Error purging messages in {purgingPath} after {purgedCount} confirmed removals: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not finish purging messages: {ex.Message}");
         }
         finally
         {
             IsBusy = false;
+            RefreshTabHeaders();
         }
     }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Azure.Messaging.ServiceBus.Administration;
@@ -56,6 +57,13 @@ public interface ITopicHelper
         string topicPath,
         string subscriptionPath,
         bool isDlq);
+
+    public Task PurgeSelectedMessages(
+        ServiceBusConnectionString connectionString,
+        string topicPath,
+        string subscriptionPath,
+        IEnumerable<long> sequenceNumbers,
+        Action<long> onMessagePurged);
 
     public Task<long> TransferDlqMessages(
         ServiceBusConnectionString connectionString,

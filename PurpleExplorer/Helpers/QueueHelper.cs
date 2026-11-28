@@ -191,6 +191,16 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         return purgedCount;
     }
 
+    public Task PurgeSelectedMessages(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        IEnumerable<long> sequenceNumbers,
+        Action<long> onMessagePurged)
+    {
+        return PurgeSelectedMessages(
+            connectionString, queue, appSettings.QueueMessageFetchCount, sequenceNumbers, onMessagePurged);
+    }
+
     public async Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queuePath)
     {
         var path = $"{queuePath}/$DeadLetterQueue";

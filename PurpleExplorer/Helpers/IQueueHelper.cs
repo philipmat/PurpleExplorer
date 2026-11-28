@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using PurpleExplorer.Models;
 using Message = PurpleExplorer.Models.Message;
@@ -24,5 +25,10 @@ public interface IQueueHelper
 
     Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message);
     Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq);
+    Task PurgeSelectedMessages(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        IEnumerable<long> sequenceNumbers,
+        Action<long> onMessagePurged);
     Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue);
 }

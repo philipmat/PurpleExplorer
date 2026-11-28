@@ -56,12 +56,13 @@
                                 <i:Icon Value="fa-envelope" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Purge messages" Command="{Binding PurgeMessagesCommand}" CommandParameter="false">
+                        <MenuItem Header="Purge messages" Command="{Binding PurgeMessagesCommand}"
+                                  CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-trash" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Purge dead-letter" Command="{Binding PurgeMessagesCommand}" CommandParameter="true">
+                        <MenuItem Header="Purge dead-letter" Command="{Binding PurgeDeadLetterMessagesCommand}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-trash" />
                             </MenuItem.Icon>
@@ -250,7 +251,8 @@
 
                 <TabControl Grid.Column="2">
                     <TabItem Header="{Binding MessagesTabHeader}" VerticalContentAlignment="Center">
-                        <DataGrid ItemsSource="{Binding Messages}" Tapped="MessagesGrid_Tapped"
+                        <DataGrid Name="ActiveMessagesGrid" ItemsSource="{Binding Messages}"
+                                  SelectionMode="Extended" Tapped="MessagesGrid_Tapped"
                                   DoubleTapped="MessagesGrid_DoubleTapped"
                                   IsReadOnly="True" HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto"
