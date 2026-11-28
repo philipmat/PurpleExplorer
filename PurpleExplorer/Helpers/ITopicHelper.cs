@@ -62,6 +62,7 @@ public interface ITopicHelper
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
+        bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged);
 

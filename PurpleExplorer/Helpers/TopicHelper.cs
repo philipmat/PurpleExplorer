@@ -198,10 +198,12 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
+        bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
+        path = isDlq ? $"{path}/$DeadLetterQueue" : path;
         return PurgeSelectedMessages(
             connectionString, path, appSettings.TopicMessageFetchCount, sequenceNumbers, onMessagePurged);
     }

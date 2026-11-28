@@ -73,9 +73,10 @@ public class MainWindowViewModel : ViewModelBase
         CreateSubscriptionCommand = ReactiveCommand.CreateFromTask(CreateSubscription, canExecuteTopicAction);
         DeleteSubscriptionCommand = ReactiveCommand.CreateFromTask(DeleteSubscription, canExecuteTopicAction);
         AddMessageCommand = ReactiveCommand.CreateFromTask(AddMessage, canExecuteQueueLevelAction);
-        PurgeMessagesCommand = ReactiveCommand.CreateFromTask<IList?>(PurgeActiveMessages, canExecuteQueueLevelAction);
-        PurgeDeadLetterMessagesCommand = ReactiveCommand.CreateFromTask(
-            () => PurgeMessages(true, []), canExecuteQueueLevelAction);
+        PurgeMessagesCommand = ReactiveCommand.CreateFromTask<IList?>(
+            selectedItems => PurgeMessages(selectedItems, false), canExecuteQueueLevelAction);
+        PurgeDeadLetterMessagesCommand = ReactiveCommand.CreateFromTask<IList?>(
+            selectedItems => PurgeMessages(selectedItems, true), canExecuteQueueLevelAction);
         TransferDeadLetterMessagesCommand =
             ReactiveCommand.CreateFromTask<IList?>(TransferDeadletterMessages, canExecuteQueueLevelAction);
 
@@ -221,7 +222,7 @@ public class MainWindowViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> DeleteSubscriptionCommand { get; }
     public ReactiveCommand<Unit, Unit> AddMessageCommand { get; }
     public ReactiveCommand<IList?, Unit> PurgeMessagesCommand { get; }
-    public ReactiveCommand<Unit, Unit> PurgeDeadLetterMessagesCommand { get; }
+    public ReactiveCommand<IList?, Unit> PurgeDeadLetterMessagesCommand { get; }
     public ReactiveCommand<IList?, Unit> TransferDeadLetterMessagesCommand { get; }
 
     public event EventHandler? TreeSelectionInvalidated;
@@ -597,18 +598,14 @@ public class MainWindowViewModel : ViewModelBase
         }
     }
 
-    private Task PurgeActiveMessages(IList? selectedItems)
+    private async Task PurgeMessages(IList? selectedItems, bool isDlq)
     {
-        if (selectedItems == null) return Task.CompletedTask;
+        if (selectedItems == null) return;
 
+        ObservableCollection<Message> visibleMessages = isDlq ? DlqMessages : Messages;
         Message[] selectedMessages = selectedItems.Cast<Message>().ToArray();
-        if (selectedMessages.Any(message => !Messages.Contains(message))) return Task.CompletedTask;
+        if (selectedMessages.Any(message => !visibleMessages.Contains(message))) return;
 
-        return PurgeMessages(false, selectedMessages);
-    }
-
-    private async Task PurgeMessages(bool isDlq, Message[] selectedMessages)
-    {
         ServiceBusQueue? queue = CurrentQueue;
         ServiceBusSubscription? subscription = CurrentSubscription;
         ServiceBusTopic? topic = subscription?.Topic;
@@ -648,18 +645,23 @@ public class MainWindowViewModel : ViewModelBase
                 void OnMessagePurged(long sequenceNumber)
                 {
                     purgedCount++;
-                    messageCollection.RemoveMessage(sequenceNumber);
+                    if (isDlq)
+                        messageCollection.RemoveDlqMessage(sequenceNumber);
+                    else
+                        messageCollection.RemoveMessage(sequenceNumber);
+
                     Message message = messagesBySequenceNumber[sequenceNumber];
-                    Messages.Remove(message);
+                    visibleMessages.Remove(message);
                     if (CurrentMessage == message) CurrentMessage = null;
                 }
 
                 if (queue != null)
                     await _queueHelper.PurgeSelectedMessages(
-                        connectionString, queue.Name, messagesBySequenceNumber.Keys, OnMessagePurged);
+                        connectionString, queue.Name, isDlq, messagesBySequenceNumber.Keys, OnMessagePurged);
                 else
                     await _topicHelper.PurgeSelectedMessages(
-                        connectionString, topic!.Name, subscription!.Name, messagesBySequenceNumber.Keys, OnMessagePurged);
+                        connectionString, topic!.Name, subscription!.Name, isDlq, messagesBySequenceNumber.Keys,
+                        OnMessagePurged);
 
                 if (purgedCount != selectedMessages.Length)
                 {

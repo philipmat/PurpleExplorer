@@ -28,6 +28,7 @@ public interface IQueueHelper
     Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string queue,
+        bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged);
     Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue);
