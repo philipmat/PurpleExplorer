@@ -1,7 +1,24 @@
+using System.ComponentModel;
+
 namespace PurpleExplorer.Models;
 
-public class AppSettings
+public class AppSettings : INotifyPropertyChanged
 {
+    private ThemePreference _theme = ThemePreference.System;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public ThemePreference Theme
+    {
+        get => _theme;
+        set
+        {
+            if (_theme == value) return;
+            _theme = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Theme)));
+        }
+    }
+
     public int QueueListFetchCount { get; set; } = 100;
     public int QueueMessageFetchCount { get; set; } = 100;
 

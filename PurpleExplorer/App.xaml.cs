@@ -1,7 +1,9 @@
+using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.ReactiveUI;
+using Avalonia.Styling;
 using PurpleExplorer.Helpers;
 using PurpleExplorer.Models;
 using PurpleExplorer.Services;
@@ -39,6 +41,15 @@ public class App : Application
         RxApp.SuspensionHost.SetupDefaultSuspendResume(suspensionDriver);
         suspension.OnFrameworkInitializationCompleted();
         AppState state = RxApp.SuspensionHost.GetAppState<AppState>();
+        state.AppSettings.WhenAnyValue(settings => settings.Theme).Subscribe(theme =>
+        {
+            RequestedThemeVariant = theme switch
+            {
+                ThemePreference.Dark => ThemeVariant.Dark,
+                ThemePreference.Light => ThemeVariant.Light,
+                _ => ThemeVariant.Default
+            };
+        });
 
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));

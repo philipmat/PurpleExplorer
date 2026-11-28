@@ -2,13 +2,12 @@
 
 Purple Explorer is a cross-platform desktop application built with modern .NET versions.  
 
-![Screenshot](docs/screenshot1-macos.jpg)
+![Screenshot](docs/screenshot2-macos.jpg)
 
 It's a simple tool to help you:
 
 * Connect to Azure Service Bus
-* View topics and subscriptions
-* View queues
+* View queues, topics and subscriptions
 * View active and dead-letter messages
 * View message body and its details
 * Send a new message
@@ -49,18 +48,19 @@ Since forking from the original project, the following significant updates have 
   * improved message details window with DLQ reason display and application properties;
   * added spinner to indicate background operations.
   * most details can be copied from windows (message body, DLQ reason, etc)
+  * light/dark/system theme
 * Improved connection management and user experience (taller connection box, alerts for existing connections, etc.).
 * Re-queues selected messages (or all if none selected)
 * Can show messages headers (application properties) and add headers to new  messages
 * Ability to create and delete topic subscriptions
-* Upgraded to .NET 10 for better performance and latest features.
-* Upgraded to latest Avalonia (v12) for improved UI framework capabilities.
-* Migrated to Azure.Messaging.ServiceBus for the latest Azure SDK.
-* Upgraded all dependencies to their latest versions.
 * Implemented comprehensive nullability fixes and code quality improvements
 * DX (editorconfig, better naming).
 * Added key bindings and buttons for closing windows.
 * Fixed various bugs including null reference exceptions, timeout issues, and app state handling.
 * Added support for [ASB emulator](https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=docker-linux-container) with dual ports setup when `UseDevelopmentEmulator=true` flag is set.
+* Upgraded to .NET 10 for better performance and latest features.
+* Upgraded to latest Avalonia (v12) for improved UI framework capabilities.
+* Migrated to Azure.Messaging.ServiceBus for the latest Azure SDK.
+* Upgraded all dependencies to their latest versions.
 
 For a full list of changes, see the git commit history.
