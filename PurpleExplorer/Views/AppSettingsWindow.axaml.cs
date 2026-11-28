@@ -22,7 +22,14 @@ public partial class AppSettingsWindow : Window
     public static IReadOnlyList<KeyValuePair<MessageContentFormat, string>> MessageContentFormatOptions { get; } =
     [
         new(MessageContentFormat.Json, "JSON"),
-        new(MessageContentFormat.Xml, "XML")
+        new(MessageContentFormat.Xml, "XML"),
+        new(MessageContentFormat.None, "None")
+    ];
+
+    public static IReadOnlyList<KeyValuePair<bool, string>> OnOffOptions { get; } =
+    [
+        new(true, "On"),
+        new(false, "Off")
     ];
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

@@ -27,13 +27,6 @@
         <vm:MessageDetailsWindowViewModel />
     </Design.DataContext>
     <Window.Styles>
-        <Style Selector="TextBox#ContentTextBlock">
-            <Setter Property="Margin" Value="5" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-
         <Style Selector="TextBlock.left">
             <Setter Property="Margin" Value="5" />
             <Setter Property="Width" Value="150" />
@@ -154,9 +147,9 @@
                                            AutomationProperties.LiveSetting="Polite"
                                            IsVisible="{Binding !!ContentFormatError}" />
                             </StackPanel>
-                            <TextBox IsReadOnly="True" Name="ContentTextBlock" TextWrapping="Wrap"
-                                     AcceptsReturn="True" MinHeight="200" Text="{Binding DisplayContent, Mode=OneWay}"
-                                     AutomationProperties.LabeledBy="{Binding #ContentLabel}" />
+                            <i:MessageContentTextBlock TextWrapping="Wrap" MinHeight="200" Margin="5" Padding="10,6"
+                                                       SourceText="{Binding DisplayContent}" Syntax="{Binding ContentSyntax}"
+                                                       AutomationProperties.LabeledBy="{Binding #ContentLabel}" />
                         </DockPanel>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" Classes="left" Text="Sequence Number" />

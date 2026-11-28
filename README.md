@@ -43,6 +43,7 @@ which appears to be no longer maintained. This fork attempts to continue develop
 Since forking from the original project, the following significant updates have been made:
 
 * Enhanced UI:
+  * content type-aware formatting and syntax highlighting for messages
   * resizable panels and grids;
   * filtering for the tree view;
   * improved message details window with DLQ reason display and application properties;

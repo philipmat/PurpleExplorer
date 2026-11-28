@@ -998,14 +998,19 @@ public class MainWindowViewModel : ViewModelBase
 
     public async Task ShowSettings()
     {
-        var previousTheme = _appState.AppSettings.Theme;
-        var previousContentFormat = _appState.AppSettings.DefaultMessageContentFormat;
+        var settings = _appState.AppSettings;
+        var previousTheme = settings.Theme;
+        var previousContentFormat = settings.DefaultMessageContentFormat;
+        var previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
+        var previousHighlightSyntax = settings.HighlightMessageContentSyntax;
         await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         TrimTreeFilterHistory();
         this.RaisePropertyChanged(nameof(TreeFilterHistory));
 
-        if (_appState.AppSettings.Theme == previousTheme &&
-            _appState.AppSettings.DefaultMessageContentFormat == previousContentFormat) return;
+        if (settings.Theme == previousTheme &&
+            settings.DefaultMessageContentFormat == previousContentFormat &&
+            settings.AutomaticallyFormatMessageContent == previousAutomaticallyFormat &&
+            settings.HighlightMessageContentSyntax == previousHighlightSyntax) return;
 
         try
         {

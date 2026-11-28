@@ -29,4 +29,6 @@ public class AppSettings : INotifyPropertyChanged
     public string NewSubscriptionSuffix { get; set; } = string.Empty;
     public int TreeFilterHistoryLimit { get; set; } = 10;
     public MessageContentFormat DefaultMessageContentFormat { get; set; } = MessageContentFormat.Json;
+    public bool AutomaticallyFormatMessageContent { get; set; } = true;
+    public bool HighlightMessageContentSyntax { get; set; } = true;
 }

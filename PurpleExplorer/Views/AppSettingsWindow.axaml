@@ -4,9 +4,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="clr-namespace:PurpleExplorer.Models"
         xmlns:views="clr-namespace:PurpleExplorer.Views"
-        mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="500"
         x:Class="PurpleExplorer.Views.AppSettingsWindow"
-        Width="520" Height="410"
+        Width="520" Height="500"
         Title="AppSettingsWindow"
         WindowStartupLocation="CenterOwner">
 
@@ -29,46 +29,66 @@
         </Style>
     </Window.Styles>
 
-    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4" VerticalAlignment="Top">
-        <TextBlock Text="How many queues to fetch from namespace" Grid.Row="0" Grid.Column="0" Classes="left" />
-        <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding AppSettings.QueueListFetchCount}" Classes="right" />
+    <ScrollViewer>
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4" VerticalAlignment="Top">
+            <TextBlock Text="How many queues to fetch from namespace" Grid.Row="0" Grid.Column="0" Classes="left" />
+            <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding AppSettings.QueueListFetchCount}" Classes="right" />
 
-        <TextBlock Text="How many messages to fetch from queue" Grid.Row="1" Grid.Column="0" Classes="left" />
-        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding AppSettings.QueueMessageFetchCount}"
-                       Classes="right" />
+            <TextBlock Text="How many messages to fetch from queue" Grid.Row="1" Grid.Column="0" Classes="left" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding AppSettings.QueueMessageFetchCount}"
+                           Classes="right" />
 
-        <TextBlock Text="How many topics to fetch from namespace" Grid.Row="2" Grid.Column="0" Classes="left" />
-        <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding AppSettings.TopicListFetchCount}" Classes="right" />
+            <TextBlock Text="How many topics to fetch from namespace" Grid.Row="2" Grid.Column="0" Classes="left" />
+            <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding AppSettings.TopicListFetchCount}" Classes="right" />
 
-        <TextBlock Text="How many messages to fetch from topic" Grid.Row="3" Grid.Column="0" Classes="left" />
-        <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding AppSettings.TopicMessageFetchCount}"
-                       Classes="right" />
+            <TextBlock Text="How many messages to fetch from topic" Grid.Row="3" Grid.Column="0" Classes="left" />
+            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding AppSettings.TopicMessageFetchCount}"
+                           Classes="right" />
 
-        <TextBlock Text="New subscription prefix" Grid.Row="4" Grid.Column="0" Classes="left" />
-        <TextBox Grid.Row="4" Grid.Column="1" Width="160" Margin="0,4"
-                 Text="{Binding AppSettings.NewSubscriptionPrefix, Mode=TwoWay}" />
+            <TextBlock Text="New subscription prefix" Grid.Row="4" Grid.Column="0" Classes="left" />
+            <TextBox Grid.Row="4" Grid.Column="1" Width="160" Margin="0,4"
+                     Text="{Binding AppSettings.NewSubscriptionPrefix, Mode=TwoWay}" />
 
-        <TextBlock Text="New subscription suffix" Grid.Row="5" Grid.Column="0" Classes="left" />
-        <TextBox Grid.Row="5" Grid.Column="1" Width="160" Margin="0,4"
-                 Text="{Binding AppSettings.NewSubscriptionSuffix, Mode=TwoWay}" />
+            <TextBlock Text="New subscription suffix" Grid.Row="5" Grid.Column="0" Classes="left" />
+            <TextBox Grid.Row="5" Grid.Column="1" Width="160" Margin="0,4"
+                     Text="{Binding AppSettings.NewSubscriptionSuffix, Mode=TwoWay}" />
 
-        <TextBlock Grid.Row="6" Grid.Column="0" Classes="left" Text="Recent tree filters to keep (0 to disable)" />
-        <NumericUpDown Grid.Row="6" Grid.Column="1" Classes="right" Minimum="0" Maximum="2147483647"
-                       FormatString="0" Value="{Binding AppSettings.TreeFilterHistoryLimit}" />
+            <TextBlock Grid.Row="6" Grid.Column="0" Classes="left" Text="Recent tree filters to keep (0 to disable)" />
+            <NumericUpDown Grid.Row="6" Grid.Column="1" Classes="right" Minimum="0" Maximum="2147483647"
+                           FormatString="0" Value="{Binding AppSettings.TreeFilterHistoryLimit}" />
 
-        <TextBlock x:Name="ThemeLabel" Grid.Row="7" Grid.Column="0" Classes="left" Text="Theme" />
-        <ComboBox Grid.Row="7" Grid.Column="1" Width="160" Margin="0,4"
-                  AutomationProperties.LabeledBy="{Binding #ThemeLabel}"
-                  ItemsSource="{x:Static views:AppSettingsWindow.ThemeOptions}"
-                  SelectedItem="{Binding AppSettings.Theme, Mode=TwoWay}" />
+            <TextBlock x:Name="ThemeLabel" Grid.Row="7" Grid.Column="0" Classes="left" Text="Theme" />
+            <ComboBox Grid.Row="7" Grid.Column="1" Width="160" Margin="0,4"
+                      AutomationProperties.LabeledBy="{Binding #ThemeLabel}"
+                      ItemsSource="{x:Static views:AppSettingsWindow.ThemeOptions}"
+                      SelectedItem="{Binding AppSettings.Theme, Mode=TwoWay}" />
 
-        <TextBlock x:Name="MessageContentFormatLabel" Grid.Row="8" Grid.Column="0" Classes="left"
-                   Text="Default format for messages with no content type" />
-        <ComboBox Grid.Row="8" Grid.Column="1" Width="160" Margin="0,4"
-                  AutomationProperties.LabeledBy="{Binding #MessageContentFormatLabel}"
-                  ItemsSource="{x:Static views:AppSettingsWindow.MessageContentFormatOptions}"
-                  DisplayMemberBinding="{Binding Value}"
-                  SelectedValueBinding="{Binding Key}"
-                  SelectedValue="{Binding AppSettings.DefaultMessageContentFormat, Mode=TwoWay}" />
-    </Grid>
+            <TextBlock x:Name="MessageContentFormatLabel" Grid.Row="8" Grid.Column="0" Classes="left"
+                       Text="Default format for messages with no content type" />
+            <ComboBox Grid.Row="8" Grid.Column="1" Width="160" Margin="0,4"
+                      AutomationProperties.LabeledBy="{Binding #MessageContentFormatLabel}"
+                      ItemsSource="{x:Static views:AppSettingsWindow.MessageContentFormatOptions}"
+                      DisplayMemberBinding="{Binding Value}"
+                      SelectedValueBinding="{Binding Key}"
+                      SelectedValue="{Binding AppSettings.DefaultMessageContentFormat, Mode=TwoWay}" />
+
+            <TextBlock x:Name="AutomaticallyFormatLabel" Grid.Row="9" Grid.Column="0" Classes="left"
+                       Text="Automatically format" />
+            <ComboBox Grid.Row="9" Grid.Column="1" Width="160" Margin="0,4"
+                      AutomationProperties.LabeledBy="{Binding #AutomaticallyFormatLabel}"
+                      ItemsSource="{x:Static views:AppSettingsWindow.OnOffOptions}"
+                      DisplayMemberBinding="{Binding Value}"
+                      SelectedValueBinding="{Binding Key}"
+                      SelectedValue="{Binding AppSettings.AutomaticallyFormatMessageContent, Mode=TwoWay}" />
+
+            <TextBlock x:Name="SyntaxHighlightLabel" Grid.Row="10" Grid.Column="0" Classes="left"
+                       Text="Syntax highlight (experimental)" />
+            <ComboBox Grid.Row="10" Grid.Column="1" Width="160" Margin="0,4"
+                      AutomationProperties.LabeledBy="{Binding #SyntaxHighlightLabel}"
+                      ItemsSource="{x:Static views:AppSettingsWindow.OnOffOptions}"
+                      DisplayMemberBinding="{Binding Value}"
+                      SelectedValueBinding="{Binding Key}"
+                      SelectedValue="{Binding AppSettings.HighlightMessageContentSyntax, Mode=TwoWay}" />
+        </Grid>
+    </ScrollViewer>
 </Window>

@@ -21,7 +21,7 @@ public static class MessageContentFormatter
     public static MessageContentFormat? ResolveFormat(string? contentType, MessageContentFormat fallback)
     {
         if (string.IsNullOrWhiteSpace(contentType))
-            return fallback;
+            return fallback is MessageContentFormat.Json or MessageContentFormat.Xml ? fallback : null;
 
         string mediaType = contentType.Split(';', 2)[0].Trim();
         if (mediaType.Equals("json", StringComparison.OrdinalIgnoreCase))

@@ -13,8 +13,10 @@ namespace PurpleExplorer.ViewModels;
 
 public class MessageDetailsWindowViewModel : ViewModelBase
 {
+    private readonly bool _automaticallyFormatContent;
     private readonly Message? _currentMessage;
     private readonly MessageContentFormat _defaultContentFormat;
+    private readonly bool _highlightContentSyntax;
     private readonly ILoggingService _loggingService;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
@@ -29,8 +31,10 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         _loggingService = loggingService ?? Locator.Current.GetService<ILoggingService>()!;
         _topicHelper = topicHelper ?? Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = queueHelper ?? Locator.Current.GetService<IQueueHelper>()!;
-        _defaultContentFormat = Locator.Current.GetService<IAppState>()?.AppSettings.DefaultMessageContentFormat
-            ?? MessageContentFormat.Json;
+        var settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();
+        _defaultContentFormat = settings.DefaultMessageContentFormat;
+        _automaticallyFormatContent = settings.AutomaticallyFormatMessageContent;
+        _highlightContentSyntax = settings.HighlightMessageContentSyntax;
 
         DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeleteMessage);
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
@@ -52,14 +56,20 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     public required Message? CurrentMessage
     {
         get => _currentMessage;
-        init => this.RaiseAndSetIfChanged(ref _currentMessage, value);
+        init
+        {
+            _currentMessage = value;
+            if (_automaticallyFormatContent && value is { } message && ContentFormat is { } format)
+                _formattedContent = MessageContentFormatter.TryFormat(message.Content, format);
+        }
     }
 
     public bool MessageDeleted { get; private set; }
 
+    public MessageContentFormat? ContentSyntax => _highlightContentSyntax ? ContentFormat : null;
     public bool CanFormatContent => ContentFormat.HasValue;
     public string? DisplayContent => _formattedContent ?? CurrentMessage?.Content;
-    public string ContentFormatAction => _formattedContent is null ? $"Format as {ContentFormatName}" : "Show original";
+    public string ContentFormatAction => _formattedContent is null ? $"Format as {ContentFormatName}" : "Show Original";
 
     public string? ContentFormatError
     {
