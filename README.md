@@ -1,8 +1,8 @@
 # Purple Explorer - cross-platform Azure Service Bus explorer (Windows, macOS, Linux)
 
-Purple Explorer is a cross-platform desktop application built with .NET 8.  
-This repository is a fork of the original [PurpleExplorer](https://github.com/telstrapurple/PurpleExplorer) project,
-which appears to be no longer maintained. This fork attempts to continue development, albeit at a slow pace.
+Purple Explorer is a cross-platform desktop application built with modern .NET versions.  
+
+![Screenshot](docs/screenshot1-macos.jpg)
 
 It's a simple tool to help you:
 
@@ -37,6 +37,9 @@ To build and run the project:
    run `dotnet run PurpleExplorer/bin/Debug/net10.0/PurpleExplorer.dll`.
 
 ## Recent Changes
+
+This repository is a fork of the original [PurpleExplorer](https://github.com/telstrapurple/PurpleExplorer) project,
+which appears to be no longer maintained. This fork attempts to continue development, albeit at a slow pace.
 
 Since forking from the original project, the following significant updates have been made:
 
