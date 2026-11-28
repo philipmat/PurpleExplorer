@@ -14,9 +14,12 @@ namespace PurpleExplorer.ViewModels;
 public class MessageDetailsWindowViewModel : ViewModelBase
 {
     private readonly Message? _currentMessage;
+    private readonly MessageContentFormat _defaultContentFormat;
     private readonly ILoggingService _loggingService;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
+    private string? _contentFormatError;
+    private string? _formattedContent;
 
     public MessageDetailsWindowViewModel(
         ITopicHelper? topicHelper = null,
@@ -26,11 +29,14 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         _loggingService = loggingService ?? Locator.Current.GetService<ILoggingService>()!;
         _topicHelper = topicHelper ?? Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = queueHelper ?? Locator.Current.GetService<IQueueHelper>()!;
+        _defaultContentFormat = Locator.Current.GetService<IAppState>()?.AppSettings.DefaultMessageContentFormat
+            ?? MessageContentFormat.Json;
 
         DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeleteMessage);
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
         ResubmitMessageCommand = ReactiveCommand.CreateFromTask<Window>(ResubmitMessage);
         DeadLetterMessageCommand = ReactiveCommand.CreateFromTask(DeadLetterMessage);
+        ToggleContentFormatCommand = ReactiveCommand.Create(ToggleContentFormat);
     }
 
     public required ServiceBusSubscription? Subscription { get; init; }
@@ -41,6 +47,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     public ICommand CloseWindowCommand { get; }
     public ICommand ResubmitMessageCommand { get; }
     public ICommand DeadLetterMessageCommand { get; }
+    public ICommand ToggleContentFormatCommand { get; }
 
     public required Message? CurrentMessage
     {
@@ -49,6 +56,41 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     }
 
     public bool MessageDeleted { get; private set; }
+
+    public bool CanFormatContent => ContentFormat.HasValue;
+    public string? DisplayContent => _formattedContent ?? CurrentMessage?.Content;
+    public string ContentFormatAction => _formattedContent is null ? $"Format as {ContentFormatName}" : "Show original";
+
+    public string? ContentFormatError
+    {
+        get => _contentFormatError;
+        private set => this.RaiseAndSetIfChanged(ref _contentFormatError, value);
+    }
+
+    private MessageContentFormat? ContentFormat =>
+        CurrentMessage is { } message && !string.IsNullOrWhiteSpace(message.Content)
+            ? MessageContentFormatter.ResolveFormat(message.ContentType, _defaultContentFormat)
+            : null;
+
+    private string? ContentFormatName => ContentFormat?.ToString().ToUpperInvariant();
+
+    private void ToggleContentFormat()
+    {
+        if (CurrentMessage is not { } message || ContentFormat is not { } format) return;
+
+        if (_formattedContent is null)
+        {
+            _formattedContent = MessageContentFormatter.TryFormat(message.Content, format);
+            ContentFormatError = _formattedContent is null ? $"Could not format content as {ContentFormatName}." : null;
+        }
+        else
+        {
+            _formattedContent = null;
+        }
+
+        this.RaisePropertyChanged(nameof(DisplayContent));
+        this.RaisePropertyChanged(nameof(ContentFormatAction));
+    }
 
     private async Task DeleteMessage(Window window)
     {

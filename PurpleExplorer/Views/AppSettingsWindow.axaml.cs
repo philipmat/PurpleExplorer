@@ -19,5 +19,11 @@ public partial class AppSettingsWindow : Window
 
     public static IReadOnlyList<ThemePreference> ThemeOptions { get; } = Enum.GetValues<ThemePreference>();
 
+    public static IReadOnlyList<KeyValuePair<MessageContentFormat, string>> MessageContentFormatOptions { get; } =
+    [
+        new(MessageContentFormat.Json, "JSON"),
+        new(MessageContentFormat.Xml, "XML")
+    ];
+
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 }

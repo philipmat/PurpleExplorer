@@ -144,10 +144,20 @@
                         <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding CurrentMessage.ContentType}"
                                    Classes="right" />
 
-                        <TextBlock Text="Content" Grid.Row="2" Classes="left" Grid.Column="0" />
-                        <TextBox Grid.Row="2" Grid.Column="2" IsReadOnly="True" Name="ContentTextBlock"
-                                 TextWrapping="Wrap" AcceptsReturn="True" MinHeight="200"
-                                 Text="{Binding CurrentMessage.Content}" />
+                        <TextBlock x:Name="ContentLabel" Text="Content" Grid.Row="2" Classes="left" Grid.Column="0" />
+                        <DockPanel Grid.Row="2" Grid.Column="2">
+                            <StackPanel DockPanel.Dock="Top" Margin="5,5,5,0" Spacing="5"
+                                        IsVisible="{Binding CanFormatContent}">
+                                <Button Content="{Binding ContentFormatAction}"
+                                        Command="{Binding ToggleContentFormatCommand}" />
+                                <TextBlock Text="{Binding ContentFormatError}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite"
+                                           IsVisible="{Binding !!ContentFormatError}" />
+                            </StackPanel>
+                            <TextBox IsReadOnly="True" Name="ContentTextBlock" TextWrapping="Wrap"
+                                     AcceptsReturn="True" MinHeight="200" Text="{Binding DisplayContent, Mode=OneWay}"
+                                     AutomationProperties.LabeledBy="{Binding #ContentLabel}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" Classes="left" Text="Sequence Number" />
                         <SelectableTextBlock Grid.Row="3" Grid.Column="2" Classes="right"

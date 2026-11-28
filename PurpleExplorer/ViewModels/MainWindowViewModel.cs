@@ -999,11 +999,13 @@ public class MainWindowViewModel : ViewModelBase
     public async Task ShowSettings()
     {
         var previousTheme = _appState.AppSettings.Theme;
+        var previousContentFormat = _appState.AppSettings.DefaultMessageContentFormat;
         await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         TrimTreeFilterHistory();
         this.RaisePropertyChanged(nameof(TreeFilterHistory));
 
-        if (_appState.AppSettings.Theme == previousTheme) return;
+        if (_appState.AppSettings.Theme == previousTheme &&
+            _appState.AppSettings.DefaultMessageContentFormat == previousContentFormat) return;
 
         try
         {
@@ -1011,7 +1013,7 @@ public class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            await MessageBoxHelper.ShowError($"Could not save the theme preference: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not save app settings: {ex.Message}");
         }
     }
 

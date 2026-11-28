@@ -28,4 +28,5 @@ public class AppSettings : INotifyPropertyChanged
     public string NewSubscriptionPrefix { get; set; } = "test-";
     public string NewSubscriptionSuffix { get; set; } = string.Empty;
     public int TreeFilterHistoryLimit { get; set; } = 10;
+    public MessageContentFormat DefaultMessageContentFormat { get; set; } = MessageContentFormat.Json;
 }
