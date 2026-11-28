@@ -84,11 +84,6 @@ public class MainWindowViewModel : ViewModelBase
 
         AppVersionText = AppVersion?.ToString(3);
         LoggingService.Log($"PurpleExplorer v{AppVersionText}");
-
-        // Checking for new version asynchronous. no need to await it
-#pragma warning disable 4014
-        CheckForNewVersion();
-#pragma warning restore 4014
     }
 
 
@@ -226,28 +221,6 @@ public class MainWindowViewModel : ViewModelBase
     public ReactiveCommand<IList?, Unit> TransferDeadLetterMessagesCommand { get; }
 
     public event EventHandler? TreeSelectionInvalidated;
-
-    private async Task CheckForNewVersion()
-    {
-        GithubRelease? latestRelease = await AppVersionHelper.GetLatestRelease();
-        if (latestRelease == null) return;
-
-        var latestReleaseVersion = new Version(latestRelease.Name);
-        if (latestReleaseVersion > AppVersion)
-        {
-            AppVersionText = $"new v{latestReleaseVersion} is available";
-            this.RaisePropertyChanged(nameof(AppVersionText));
-
-            var message =
-                $"New version v{latestReleaseVersion} is available. \n Download today at {latestRelease.HtmlUrl}";
-            LoggingService.Log(message);
-            await MessageBoxHelper.ShowMessage("New version available", message);
-        }
-        else
-        {
-            LoggingService.Log($"v{AppVersion} is the latest released version");
-        }
-    }
 
     // TODO: catch exceptions inside the method and log to console
     public async Task ConnectionBtnPopupCommand()
