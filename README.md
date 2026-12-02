@@ -35,6 +35,8 @@ To build and run the project:
    or after building with `dotnet build`,
    run `dotnet run PurpleExplorer/bin/Debug/net10.0/PurpleExplorer.dll`.
 
+For convenience, a `run.sh` shell script and `run.ps1` PowerShell script are also provided.
+
 ## Recent Changes
 
 This repository is a fork of the original [PurpleExplorer](https://github.com/telstrapurple/PurpleExplorer) project,
