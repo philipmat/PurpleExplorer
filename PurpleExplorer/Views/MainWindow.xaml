@@ -94,7 +94,14 @@
                     </MenuFlyout>
                 </DropDownButton.Flyout>
             </DropDownButton>
-            <DropDownButton Classes="topButton" Classes.active="{Binding ShowDlqOnly}" Content="Operations">
+            <DropDownButton Classes="topButton" Content="Operations">
+                <Classes.active>
+                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                        <Binding Path="ShowDlqOnly" />
+                        <Binding Path="ShowQueuesWithMessages" />
+                        <Binding Path="ShowTopicsWithMessages" />
+                    </MultiBinding>
+                </Classes.active>
                 <DropDownButton.Flyout>
                     <MenuFlyout>
                         <MenuItem Header="Refresh" Command="{Binding RefreshCommand}">
@@ -104,6 +111,16 @@
                         </MenuItem>
                         <MenuItem Header="Show DLQ" ToggleType="CheckBox"
                                   IsChecked="{Binding ShowDlqOnly, Mode=TwoWay}" />
+                        <MenuItem Header="Show Queues with Messages" Command="{Binding ToggleQueuesWithMessagesCommand}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="fa-check" IsVisible="{Binding ShowQueuesWithMessages}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Show Topics with Messages" Command="{Binding ToggleTopicsWithMessagesCommand}">
+                            <MenuItem.Icon>
+                                <i:Icon Value="fa-check" IsVisible="{Binding ShowTopicsWithMessages}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                     </MenuFlyout>
                 </DropDownButton.Flyout>
             </DropDownButton>
@@ -154,7 +171,7 @@
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <TreeView SelectionChanged="TreeView_SelectionChanged"
-                                      ItemsSource="{Binding FilteredConnectedServiceBuses}" Name="TopicsTreeView">
+                                      ItemsSource="{Binding FilteredTopicServiceBuses}" Name="TopicsTreeView">
                                 <TreeView.DataTemplates>
                                     <TreeDataTemplate DataType="models:ServiceBusResource"
                                                       ItemsSource="{Binding Topics}">
@@ -213,7 +230,7 @@
                                 </TextBox.InnerRightContent>
                             </TextBox>
                             <TreeView SelectionChanged="TreeView_SelectionChanged"
-                                      ItemsSource="{Binding FilteredConnectedServiceBuses}" Name="QueuesTreeView">
+                                      ItemsSource="{Binding FilteredQueueServiceBuses}" Name="QueuesTreeView">
                                 <TreeView.DataTemplates>
                                     <TreeDataTemplate DataType="models:ServiceBusResource"
                                                       ItemsSource="{Binding Queues}">

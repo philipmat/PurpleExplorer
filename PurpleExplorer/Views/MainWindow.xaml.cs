@@ -148,6 +148,7 @@ public class MainWindow : Window
                 mainWindowViewModel.DlqMessages.Remove(deletedMessage);
             else
                 mainWindowViewModel.Messages.Remove(deletedMessage);
+            mainWindowViewModel.RefreshMessageFilterResults();
             mainWindowViewModel.RefreshTabHeaders();
         }
     }
