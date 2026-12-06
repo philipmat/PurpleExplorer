@@ -54,13 +54,17 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
             demoNamespace =>
                 demoNamespace.GetQueue(queue).Remove(isDlq, message.SequenceNumber));
 
-    public Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
+    public Task ResubmitDlqMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        Message message,
+        string? body = null) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
             {
                 DemoEntity demoQueue = demoNamespace.GetQueue(queue);
-                demoQueue.Enqueue(demoQueue.TakeDeadLetter(message.SequenceNumber).ToResubmittedMessage());
+                demoQueue.Enqueue(demoQueue.TakeDeadLetter(message.SequenceNumber).ToResubmittedMessage(body));
             });
 
     public Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq) =>

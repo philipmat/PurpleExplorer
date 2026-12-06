@@ -118,7 +118,11 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             "The selected message could not be found. Refresh the messages and try again.");
     }
 
-    public async Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message)
+    public async Task ResubmitDlqMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        Message message,
+        string? body = null)
     {
         var path = $"{queue}/$DeadLetterQueue";
 
@@ -138,7 +142,9 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
                 messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
             if (foundMessage == null) continue;
 
+            // The copy keeps all application properties except the broker-set DeadLetterReason and DeadLetterErrorDescription.
             var clonedMessage = new AzureMessage(foundMessage);
+            if (body != null) clonedMessage.Body = BinaryData.FromString(body);
             var sent = false;
             try
             {

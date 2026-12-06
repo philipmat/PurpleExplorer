@@ -46,8 +46,10 @@ public sealed record DemoMessage
     ///     Mirrors <c>new ServiceBusMessage(ServiceBusReceivedMessage)</c> when a DLQ message is sent again:
     ///     the copy is a new message without the broker-set dead-letter properties.
     /// </summary>
-    public DemoMessage ToResubmittedMessage() => this with
+    /// <param name="body">Replacement payload; null keeps the original body.</param>
+    public DemoMessage ToResubmittedMessage(string? body = null) => this with
     {
+        Body = body is null ? Body : BinaryData.FromString(body),
         DeliveryCount = 0,
         Properties = Properties
             .Where(property => property.Key is not (DeadLetterReasonProperty or DeadLetterErrorDescriptionProperty))

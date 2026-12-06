@@ -243,7 +243,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message)
+        Message message,
+        string? body = null)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}/$DeadLetterQueue";
 
@@ -263,7 +264,9 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
             if (foundMessage == null) continue;
 
+            // The copy keeps all application properties except the broker-set DeadLetterReason and DeadLetterErrorDescription.
             var clonedMessage = new AzureMessage(foundMessage);
+            if (body != null) clonedMessage.Body = BinaryData.FromString(body);
             var sent = false;
             try
             {

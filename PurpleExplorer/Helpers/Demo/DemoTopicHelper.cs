@@ -149,14 +149,15 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message) =>
+        Message message,
+        string? body = null) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
             {
                 DemoMessage deadLetter = demoNamespace.GetSubscription(topicPath, subscriptionPath)
                     .TakeDeadLetter(message.SequenceNumber);
-                demoNamespace.Send(topicPath, deadLetter.ToResubmittedMessage());
+                demoNamespace.Send(topicPath, deadLetter.ToResubmittedMessage(body));
             });
 
     public Task DeadLetterMessage(

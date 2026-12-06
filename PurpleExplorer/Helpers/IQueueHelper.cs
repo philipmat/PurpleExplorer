@@ -19,7 +19,12 @@ public interface IQueueHelper
         Message message,
         bool isDlq);
 
-    Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message);
+    /// <param name="body">Replacement payload; null resubmits the original body unchanged.</param>
+    Task ResubmitDlqMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        Message message,
+        string? body = null);
     Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq);
 
     Task PurgeSelectedMessages(

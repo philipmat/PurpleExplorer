@@ -66,11 +66,13 @@ public interface ITopicHelper
         string topicPath,
         string subscriptionPath);
 
+    /// <param name="body">Replacement payload; null resubmits the original body unchanged.</param>
     public Task ResubmitDlqMessage(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message);
+        Message message,
+        string? body = null);
 
     public Task DeadLetterMessage(
         ServiceBusConnectionString connectionString,

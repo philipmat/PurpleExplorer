@@ -97,8 +97,9 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message) =>
-        For(connectionString).ResubmitDlqMessage(connectionString, topicPath, subscriptionPath, message);
+        Message message,
+        string? body = null) =>
+        For(connectionString).ResubmitDlqMessage(connectionString, topicPath, subscriptionPath, message, body);
 
     public Task DeadLetterMessage(
         ServiceBusConnectionString connectionString,
