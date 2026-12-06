@@ -108,8 +108,6 @@ public class MainWindowViewModel : ViewModelBase
     public ObservableCollection<ServiceBusResource> FilteredTopicServiceBuses { get; }
     public ObservableCollection<ServiceBusResource> FilteredQueueServiceBuses { get; }
 
-    public ServiceBusConnectionString? ConnectionString { get; private set; }
-
     public bool IsBusy
     {
         get => _isBusy;
@@ -260,27 +258,25 @@ public class MainWindowViewModel : ViewModelBase
 
         if (string.IsNullOrEmpty(returnedViewModel.ConnectionString)) return;
 
-        ConnectionString = new ServiceBusConnectionString
+        var connectionString = new ServiceBusConnectionString
         {
             ConnectionString = returnedViewModel.ConnectionString,
             UseManagedIdentity = returnedViewModel.UseManagedIdentity
         };
 
-
         if (ConnectedServiceBuses.Any(x =>
-                x.ConnectionString?.ConnectionString == ConnectionString.ConnectionString &&
-                x.ConnectionString.UseManagedIdentity == ConnectionString.UseManagedIdentity))
+                x.ConnectionString?.ConnectionString == connectionString.ConnectionString &&
+                x.ConnectionString.UseManagedIdentity == connectionString.UseManagedIdentity))
         {
             await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.");
             return;
         }
 
-        await Connect(ConnectionString);
+        await Connect(connectionString);
     }
 
     public async Task Connect(ServiceBusConnectionString connectionString)
     {
-        ConnectionString = connectionString;
         try
         {
             IsBusy = true;

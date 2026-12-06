@@ -165,7 +165,6 @@ public class MainWindow : Window
         MessageDetailsWindowViewModel viewModal = new()
         {
             CurrentMessage = grid.SelectedItem as Message,
-            ConnectionString = mainWindowViewModel.ConnectionString,
             Subscription = mainWindowViewModel.CurrentSubscription,
             Queue = mainWindowViewModel.CurrentQueue
         };
