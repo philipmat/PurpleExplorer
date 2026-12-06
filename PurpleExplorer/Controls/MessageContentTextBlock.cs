@@ -7,7 +7,6 @@ using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
-using PurpleExplorer.Helpers;
 using PurpleExplorer.Models;
 using static PurpleExplorer.Helpers.MessageSyntaxHighlighter;
 
