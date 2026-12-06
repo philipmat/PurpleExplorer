@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -32,6 +33,7 @@ public class MainWindow : Window
 #if DEBUG
         this.AttachDevTools();
 #endif
+        RegisterMenuKeyBindings();
         Opened += MainWindow_Opened;
         Closing += (_, _) => _viewModel?.RememberTreeFilter();
         DataContextChanged += MainWindow_DataContextChanged;
@@ -53,6 +55,34 @@ public class MainWindow : Window
         }
 
         RefreshTreeFilterHistory();
+    }
+
+    /// <summary>
+    /// macOS handles NativeMenu gestures itself. Elsewhere the menu is rendered by NativeMenuBar (or exported
+    /// over DBus on Linux), which only displays gestures, so mirror them as window KeyBindings.
+    /// </summary>
+    private void RegisterMenuKeyBindings()
+    {
+        if (OperatingSystem.IsMacOS() || NativeMenu.GetMenu(this) is not { } menu) return;
+
+        AddMenuKeyBindings(menu);
+    }
+
+    private void AddMenuKeyBindings(NativeMenu menu)
+    {
+        foreach (NativeMenuItemBase menuItem in menu.Items)
+        {
+            if (menuItem is not NativeMenuItem { IsVisible: true } item) continue;
+
+            if (item.Menu is { } subMenu) AddMenuKeyBindings(subMenu);
+            if (item.Gesture is not { } gesture) continue;
+
+            var keyBinding = new KeyBinding { Gesture = gesture };
+            keyBinding.Bind<ICommand>(KeyBinding.CommandProperty, item.GetObservable(NativeMenuItem.CommandProperty)!);
+            keyBinding.Bind(KeyBinding.CommandParameterProperty,
+                item.GetObservable(NativeMenuItem.CommandParameterProperty));
+            KeyBindings.Add(keyBinding);
+        }
     }
 
     private void ClearTreeSelection(object? sender, EventArgs e)
@@ -135,7 +165,6 @@ public class MainWindow : Window
         MessageDetailsWindowViewModel viewModal = new()
         {
             CurrentMessage = grid.SelectedItem as Message,
-            ConnectionString = mainWindowViewModel.ConnectionString,
             Subscription = mainWindowViewModel.CurrentSubscription,
             Queue = mainWindowViewModel.CurrentQueue
         };

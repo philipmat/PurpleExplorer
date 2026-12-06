@@ -1,6 +1,6 @@
 # Purple Explorer - cross-platform Azure Service Bus explorer (Windows, macOS, Linux)
 
-Purple Explorer is a cross-platform desktop application built with modern .NET versions.  
+Purple Explorer is a cross-platform desktop application built with modern .NET versions.
 
 ![Screenshot](docs/screenshot2-macos.jpg)
 
@@ -17,8 +17,9 @@ It's a simple tool to help you:
 * Re-submit a message from dead-letter
 * Dead-letter a message **^**
 
-**\^ NOTE:** These marked actions require receiving all the messages up to the selected message and this increases DeliveryCount. 
-Be aware that there can be consequences to other messages in the subscription.
+**\^ NOTE:** These marked actions require receiving all the messages up to the selected message
+and this increases DeliveryCount.  
+Be aware that there can be consequences for other messages in the subscription.
 
 ## How to run
 
@@ -37,6 +38,23 @@ To build and run the project:
 
 For convenience, a `run.sh` shell script and `run.ps1` PowerShell script are also provided.
 
+### Demo mode
+
+To try the UI without a Service Bus namespace, connect with the connection string `demo`,
+or start the app with `--demo` to connect to it automatically:
+
+```
+dotnet run --project PurpleExplorer/PurpleExplorer.csproj -- --demo
+```
+
+The `demo` connection opens an in-memory sample namespace with 5 topics, 13 subscriptions and 5 queues,
+including messages, dead-letters and a few edge cases (a subscription with more messages than the fetch limit,
+a topic without messages, and a `some.bad.messages` topic whose single `examples` subscription holds only malformed
+JSON, XML and other unparseable bodies). Every operation works against
+this in-memory data, and other connections still go to Azure as usual. With `--demo`, nothing goes to Azure:
+**Connect** accepts any text as a connection string and opens another sample namespace.
+Changes are discarded on exit.
+
 ## Recent Changes
 
 This repository is a fork of the original [PurpleExplorer](https://github.com/telstrapurple/PurpleExplorer) project,
@@ -45,22 +63,26 @@ which appears to be no longer maintained. This fork attempts to continue develop
 Since forking from the original project, the following significant updates have been made:
 
 * Enhanced UI:
-  * content type-aware formatting and syntax highlighting for messages
-  * resizable panels and grids;
-  * filtering for the tree view;
-  * improved message details window with DLQ reason display and application properties;
-  * added spinner to indicate background operations.
-  * most details can be copied from windows (message body, DLQ reason, etc)
-  * light/dark/system theme
+    * content type-aware formatting and syntax highlighting for messages
+    * resizable panels and grids;
+    * filtering for the tree view;
+    * improved message details window with DLQ reason display and application properties;
+    * added spinner to indicate background operations.
+    * most details can be copied from windows (message body, DLQ reason, etc)
+    * light/dark/system theme
+    * native menubar
 * Improved connection management and user experience (taller connection box, alerts for existing connections, etc.).
 * Re-queues selected messages (or all if none selected)
-* Can show messages headers (application properties) and add headers to new  messages
+* Can show messages headers (application properties) and add headers to new messages
 * Ability to create and delete topic subscriptions
 * Implemented comprehensive nullability fixes and code quality improvements
 * DX (editorconfig, better naming).
 * Added key bindings and buttons for closing windows.
+* Demo mode
 * Fixed various bugs including null reference exceptions, timeout issues, and app state handling.
-* Added support for [ASB emulator](https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=docker-linux-container) with dual ports setup when `UseDevelopmentEmulator=true` flag is set.
+* Added support
+  for [ASB emulator](https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=docker-linux-container)
+  with dual ports setup when `UseDevelopmentEmulator=true` flag is set.
 * Upgraded to .NET 10 for better performance and latest features.
 * Upgraded to latest Avalonia (v12) for improved UI framework capabilities.
 * Migrated to Azure.Messaging.ServiceBus for the latest Azure SDK.

@@ -19,14 +19,79 @@
         <helpers:GridLengthConverter x:Key="GridLengthConverter" />
     </Window.Resources>
 
+    <!--
+        Shown in the macOS global menu bar (and Linux desktops that export menus over DBus);
+        rendered in-window by the NativeMenuBar below everywhere else.
+        Gestures are handled natively on macOS; MainWindow registers them as KeyBindings elsewhere.
+    -->
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="File">
+                <NativeMenu>
+                    <NativeMenuItem Header="Connect…" Command="{Binding ConnectCommand}"
+                                    Gesture="{OnPlatform Ctrl+O, macOS=Cmd+O}" />
+                    <NativeMenuItemSeparator IsVisible="{OnPlatform True, macOS=False}" />
+                    <NativeMenuItem Header="Settings…" Command="{Binding ShowSettings}"
+                                    IsVisible="{OnPlatform True, macOS=False}" />
+                    <NativeMenuItemSeparator IsVisible="{OnPlatform True, macOS=False}" />
+                    <NativeMenuItem Header="Exit" Command="{Binding Exit}" Gesture="{OnPlatform Linux=Ctrl+Q}"
+                                    IsVisible="{OnPlatform True, macOS=False}" />
+                </NativeMenu>
+            </NativeMenuItem>
+            <NativeMenuItem Header="Messages">
+                <NativeMenu>
+                    <NativeMenuItem Header="New Message…" Command="{Binding AddMessageCommand}"
+                                    Gesture="{OnPlatform Ctrl+N, macOS=Cmd+N}" />
+                    <NativeMenuItemSeparator />
+                    <NativeMenuItem Header="Purge Messages…" Command="{Binding PurgeMessagesCommand}"
+                                    CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}" />
+                    <NativeMenuItem Header="Purge DLQ…" Command="{Binding PurgeDeadLetterMessagesCommand}"
+                                    CommandParameter="{Binding #DlqMessagesGrid.SelectedItems}" />
+                    <NativeMenuItem Header="Transfer DLQ…" Command="{Binding TransferDeadLetterMessagesCommand}"
+                                    CommandParameter="{Binding #DlqMessagesGrid.SelectedItems}" />
+                </NativeMenu>
+            </NativeMenuItem>
+            <NativeMenuItem Header="Topic">
+                <NativeMenu>
+                    <NativeMenuItem Header="Create New Subscription…" Command="{Binding CreateSubscriptionCommand}" />
+                    <NativeMenuItem Header="Delete Subscription…" Command="{Binding DeleteSubscriptionCommand}" />
+                </NativeMenu>
+            </NativeMenuItem>
+            <NativeMenuItem Header="View">
+                <NativeMenu>
+                    <NativeMenuItem Header="Refresh" Command="{Binding RefreshCommand}"
+                                    Gesture="{OnPlatform F5, macOS=Cmd+R}" />
+                    <NativeMenuItemSeparator />
+                    <NativeMenuItem Header="Show DLQ" ToggleType="CheckBox" Command="{Binding ToggleShowDlqOnlyCommand}"
+                                    IsChecked="{Binding ShowDlqOnly, Mode=OneWay}" />
+                    <NativeMenuItem Header="Show Queues with Messages" ToggleType="CheckBox"
+                                    Command="{Binding ToggleQueuesWithMessagesCommand}"
+                                    IsChecked="{Binding ShowQueuesWithMessages, Mode=OneWay}" />
+                    <NativeMenuItem Header="Show Topics with Messages" ToggleType="CheckBox"
+                                    Command="{Binding ToggleTopicsWithMessagesCommand}"
+                                    IsChecked="{Binding ShowTopicsWithMessages, Mode=OneWay}" />
+                </NativeMenu>
+            </NativeMenuItem>
+            <NativeMenuItem Header="Help" IsVisible="{OnPlatform True, macOS=False}">
+                <NativeMenu>
+                    <NativeMenuItem Header="About Purple Explorer" Command="{Binding ShowAbout}" />
+                </NativeMenu>
+            </NativeMenuItem>
+        </NativeMenu>
+    </NativeMenu.Menu>
+
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="35" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="100" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Grid.RowSpan="3" Background="#80000000" IsVisible="{Binding IsBusy}" ZIndex="100">
+        <!-- Hides itself when the menu is exported to the OS menu bar (macOS). -->
+        <NativeMenuBar Grid.Row="0" />
+
+        <Grid Grid.Row="0" Grid.RowSpan="4" Background="#80000000" IsVisible="{Binding IsBusy}" ZIndex="100">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <ProgressBar IsIndeterminate="True" Width="200" Height="20" />
                 <TextBlock Text="Loading..." HorizontalAlignment="Center" Foreground="White" Margin="0,10,0,0"
@@ -34,7 +99,8 @@
             </StackPanel>
         </Grid>
 
-        <DockPanel Grid.Column="0" Grid.Row="0" Dock="Left">
+        <DockPanel Grid.Column="0" Grid.Row="1" Dock="Left" Height="35"
+                   IsVisible="{Binding AppSettings.ShowCommandBar}">
             <Button HorizontalAlignment="Left" Command="{Binding ConnectionBtnPopupCommand}"
                     Classes="topButton">
                 <StackPanel Orientation="Horizontal">
@@ -142,7 +208,7 @@
             </StackPanel>
         </DockPanel>
 
-        <DockPanel Grid.Column="0" Grid.Row="1" Dock="Left">
+        <DockPanel Grid.Column="0" Grid.Row="2" Dock="Left">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition
@@ -308,7 +374,7 @@
             </Grid>
         </DockPanel>
 
-        <DockPanel Grid.Column="0" Grid.Row="2" Dock="Bottom">
+        <DockPanel Grid.Column="0" Grid.Row="3" Dock="Bottom">
             <TextBox BorderThickness="0,3,0,0" HorizontalAlignment="Stretch" IsReadOnly="True" Name="LogBox"
                      PlaceholderText="logs ..." Text="{Binding LoggingService.Logs}" />
         </DockPanel>

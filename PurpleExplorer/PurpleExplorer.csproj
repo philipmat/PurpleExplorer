@@ -10,6 +10,7 @@
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
         <ApplicationIcon>Assets\purple-explorer.ico</ApplicationIcon>
         <LangVersion>default</LangVersion>
+        <Version>1.9.0</Version>
     </PropertyGroup>
     <ItemGroup>
         <Folder Include="Models\"/>

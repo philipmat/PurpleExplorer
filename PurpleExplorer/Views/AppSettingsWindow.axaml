@@ -4,91 +4,250 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="clr-namespace:PurpleExplorer.Models"
         xmlns:views="clr-namespace:PurpleExplorer.Views"
-        mc:Ignorable="d" d:DesignWidth="620" d:DesignHeight="500"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="680"
         x:Class="PurpleExplorer.Views.AppSettingsWindow"
-        Width="520" Height="500"
-        Title="AppSettingsWindow"
+        Width="560" SizeToContent="Height" MinWidth="460" MinHeight="320"
+        Title="Settings"
         WindowStartupLocation="CenterOwner">
 
     <Design.DataContext>
         <models:AppState />
     </Design.DataContext>
 
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SettingsCardBackground" Color="#0A141413" />
+                    <SolidColorBrush x:Key="SettingsCardBorder" Color="#1F141413" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SettingsCardBackground" Color="#0AFAF9F5" />
+                    <SolidColorBrush x:Key="SettingsCardBorder" Color="#1FFAF9F5" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
     <Window.Styles>
-        <Style Selector="TextBlock.left">
-            <Setter Property="Padding" Value="0, 5, 0, 5" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="TextWrapping" Value="Wrap" />
+        <Style Selector="TextBlock.sectionHeader">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="4,0,0,8" />
         </Style>
-        <Style Selector="NumericUpDown.right">
-            <Setter Property="Padding" Value="0, 5, 0, 5" />
+        <Style Selector="TextBlock.footnote">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="4,6,4,0" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource SettingsCardBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="Border.row">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorder}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="Border.row:nth-child(1)">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Border.row > Grid > TextBlock">
             <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="Width" Value="120" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector=":is(Control).value">
+            <Setter Property="Width" Value="170" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!--
+            Fluent's default paddings (ComboBox 12,5,0,7; TextBox/NumericUpDown 10,6,6,5) center the text's line box,
+            which leaves cap-height glyphs (digits, "On", "JSON") visibly high. These paddings center the glyphs instead.
+        -->
+        <Style Selector="ComboBox.value">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="12,7,0,5" />
+        </Style>
+        <Style Selector="TextBox.value">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,7,6,4" />
+        </Style>
+        <Style Selector="NumericUpDown.value">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,7,6,4" />
         </Style>
     </Window.Styles>
 
     <ScrollViewer>
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" Margin="4" VerticalAlignment="Top">
-            <TextBlock Text="How many queues to fetch from namespace" Grid.Row="0" Grid.Column="0" Classes="left" />
-            <NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding AppSettings.QueueListFetchCount}" Classes="right" />
+        <StackPanel Margin="16" Spacing="22">
 
-            <TextBlock Text="How many messages to fetch from queue" Grid.Row="1" Grid.Column="0" Classes="left" />
-            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding AppSettings.QueueMessageFetchCount}"
-                           Classes="right" />
+            <!-- Appearance -->
+            <StackPanel>
+                <TextBlock Classes="sectionHeader" Text="Appearance" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="ThemeLabel" Text="Theme" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #ThemeLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.ThemeOptions}"
+                                          SelectedItem="{Binding AppSettings.Theme, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="CommandBarLabel" Text="Command bar" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #CommandBarLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.ShowHideOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.ShowCommandBar, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-            <TextBlock Text="How many topics to fetch from namespace" Grid.Row="2" Grid.Column="0" Classes="left" />
-            <NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding AppSettings.TopicListFetchCount}" Classes="right" />
+            <!-- Resource tree -->
+            <StackPanel>
+                <TextBlock Classes="sectionHeader" Text="Resource tree" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="QueueListFetchCountLabel" Text="Queues to fetch per namespace" />
+                                <NumericUpDown Grid.Column="1" Classes="value"
+                                               AutomationProperties.LabeledBy="{Binding #QueueListFetchCountLabel}"
+                                               Value="{Binding AppSettings.QueueListFetchCount}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="TopicListFetchCountLabel" Text="Topics to fetch per namespace" />
+                                <NumericUpDown Grid.Column="1" Classes="value"
+                                               AutomationProperties.LabeledBy="{Binding #TopicListFetchCountLabel}"
+                                               Value="{Binding AppSettings.TopicListFetchCount}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="TreeFilterHistoryLimitLabel" Text="Recent filters to keep" />
+                                <NumericUpDown Grid.Column="1" Classes="value"
+                                               AutomationProperties.LabeledBy="{Binding #TreeFilterHistoryLimitLabel}"
+                                               Minimum="0" Maximum="2147483647" FormatString="0"
+                                               Value="{Binding AppSettings.TreeFilterHistoryLimit}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="footnote" Text="Set recent filters to 0 to disable filter history." />
+            </StackPanel>
 
-            <TextBlock Text="How many messages to fetch from topic" Grid.Row="3" Grid.Column="0" Classes="left" />
-            <NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding AppSettings.TopicMessageFetchCount}"
-                           Classes="right" />
+            <!-- Messages -->
+            <StackPanel>
+                <TextBlock Classes="sectionHeader" Text="Messages" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="QueueMessageFetchCountLabel" Text="Messages to fetch from a queue" />
+                                <NumericUpDown Grid.Column="1" Classes="value"
+                                               AutomationProperties.LabeledBy="{Binding #QueueMessageFetchCountLabel}"
+                                               Value="{Binding AppSettings.QueueMessageFetchCount}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="TopicMessageFetchCountLabel"
+                                           Text="Messages to fetch from a subscription" />
+                                <NumericUpDown Grid.Column="1" Classes="value"
+                                               AutomationProperties.LabeledBy="{Binding #TopicMessageFetchCountLabel}"
+                                               Value="{Binding AppSettings.TopicMessageFetchCount}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="footnote"
+                           Text="Also used as the batch size when deleting, resubmitting, purging, or transferring messages." />
+            </StackPanel>
 
-            <TextBlock Text="New subscription prefix" Grid.Row="4" Grid.Column="0" Classes="left" />
-            <TextBox Grid.Row="4" Grid.Column="1" Width="160" Margin="0,4"
-                     Text="{Binding AppSettings.NewSubscriptionPrefix, Mode=TwoWay}" />
+            <!-- Message content -->
+            <StackPanel>
+                <TextBlock Classes="sectionHeader" Text="Message content" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="MessageContentFormatLabel"
+                                           Text="Default format when no content type is set" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #MessageContentFormatLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.MessageContentFormatOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.DefaultMessageContentFormat, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="AutomaticallyFormatLabel" Text="Automatically format content" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #AutomaticallyFormatLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.OnOffOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.AutomaticallyFormatMessageContent, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="SyntaxHighlightLabel" Text="Syntax highlighting (experimental)" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #SyntaxHighlightLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.OnOffOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.HighlightMessageContentSyntax, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
-            <TextBlock Text="New subscription suffix" Grid.Row="5" Grid.Column="0" Classes="left" />
-            <TextBox Grid.Row="5" Grid.Column="1" Width="160" Margin="0,4"
-                     Text="{Binding AppSettings.NewSubscriptionSuffix, Mode=TwoWay}" />
+            <!-- New subscriptions -->
+            <StackPanel>
+                <TextBlock Classes="sectionHeader" Text="New subscriptions" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="NewSubscriptionPrefixLabel" Text="Name prefix" />
+                                <TextBox Grid.Column="1" Classes="value"
+                                         AutomationProperties.LabeledBy="{Binding #NewSubscriptionPrefixLabel}"
+                                         Text="{Binding AppSettings.NewSubscriptionPrefix, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="NewSubscriptionSuffixLabel" Text="Name suffix" />
+                                <TextBox Grid.Column="1" Classes="value"
+                                         AutomationProperties.LabeledBy="{Binding #NewSubscriptionSuffixLabel}"
+                                         Text="{Binding AppSettings.NewSubscriptionSuffix, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="footnote"
+                           Text="New subscription names default to prefix + topic name + suffix. Subscriptions whose names match both are deleted without a confirmation prompt." />
+            </StackPanel>
 
-            <TextBlock Grid.Row="6" Grid.Column="0" Classes="left" Text="Recent tree filters to keep (0 to disable)" />
-            <NumericUpDown Grid.Row="6" Grid.Column="1" Classes="right" Minimum="0" Maximum="2147483647"
-                           FormatString="0" Value="{Binding AppSettings.TreeFilterHistoryLimit}" />
-
-            <TextBlock x:Name="ThemeLabel" Grid.Row="7" Grid.Column="0" Classes="left" Text="Theme" />
-            <ComboBox Grid.Row="7" Grid.Column="1" Width="160" Margin="0,4"
-                      AutomationProperties.LabeledBy="{Binding #ThemeLabel}"
-                      ItemsSource="{x:Static views:AppSettingsWindow.ThemeOptions}"
-                      SelectedItem="{Binding AppSettings.Theme, Mode=TwoWay}" />
-
-            <TextBlock x:Name="MessageContentFormatLabel" Grid.Row="8" Grid.Column="0" Classes="left"
-                       Text="Default format for messages with no content type" />
-            <ComboBox Grid.Row="8" Grid.Column="1" Width="160" Margin="0,4"
-                      AutomationProperties.LabeledBy="{Binding #MessageContentFormatLabel}"
-                      ItemsSource="{x:Static views:AppSettingsWindow.MessageContentFormatOptions}"
-                      DisplayMemberBinding="{Binding Value}"
-                      SelectedValueBinding="{Binding Key}"
-                      SelectedValue="{Binding AppSettings.DefaultMessageContentFormat, Mode=TwoWay}" />
-
-            <TextBlock x:Name="AutomaticallyFormatLabel" Grid.Row="9" Grid.Column="0" Classes="left"
-                       Text="Automatically format" />
-            <ComboBox Grid.Row="9" Grid.Column="1" Width="160" Margin="0,4"
-                      AutomationProperties.LabeledBy="{Binding #AutomaticallyFormatLabel}"
-                      ItemsSource="{x:Static views:AppSettingsWindow.OnOffOptions}"
-                      DisplayMemberBinding="{Binding Value}"
-                      SelectedValueBinding="{Binding Key}"
-                      SelectedValue="{Binding AppSettings.AutomaticallyFormatMessageContent, Mode=TwoWay}" />
-
-            <TextBlock x:Name="SyntaxHighlightLabel" Grid.Row="10" Grid.Column="0" Classes="left"
-                       Text="Syntax highlight (experimental)" />
-            <ComboBox Grid.Row="10" Grid.Column="1" Width="160" Margin="0,4"
-                      AutomationProperties.LabeledBy="{Binding #SyntaxHighlightLabel}"
-                      ItemsSource="{x:Static views:AppSettingsWindow.OnOffOptions}"
-                      DisplayMemberBinding="{Binding Value}"
-                      SelectedValueBinding="{Binding Key}"
-                      SelectedValue="{Binding AppSettings.HighlightMessageContentSyntax, Mode=TwoWay}" />
-        </Grid>
+        </StackPanel>
     </ScrollViewer>
 </Window>

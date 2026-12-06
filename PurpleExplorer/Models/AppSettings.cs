@@ -5,6 +5,7 @@ namespace PurpleExplorer.Models;
 public class AppSettings : INotifyPropertyChanged
 {
     private ThemePreference _theme = ThemePreference.System;
+    private bool _showCommandBar;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -16,6 +17,17 @@ public class AppSettings : INotifyPropertyChanged
             if (_theme == value) return;
             _theme = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Theme)));
+        }
+    }
+
+    public bool ShowCommandBar
+    {
+        get => _showCommandBar;
+        set
+        {
+            if (_showCommandBar == value) return;
+            _showCommandBar = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowCommandBar)));
         }
     }
 

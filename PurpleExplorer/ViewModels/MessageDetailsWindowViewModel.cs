@@ -45,7 +45,6 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     public required ServiceBusSubscription? Subscription { get; init; }
     public required ServiceBusQueue? Queue { get; init; }
-    public required ServiceBusConnectionString? ConnectionString { get; init; }
 
     public ICommand DeleteMessageCommand { get; }
     public ICommand CloseWindowCommand { get; }
@@ -84,6 +83,10 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     private string? ContentFormatName => ContentFormat?.ToString().ToUpperInvariant();
 
+    // The namespace the message belongs to; with several namespaces open, any other connection is the wrong one.
+    private ServiceBusConnectionString? MessageConnectionString =>
+        Subscription?.Topic?.ServiceBus?.ConnectionString ?? Queue?.ServiceBus?.ConnectionString;
+
     private void ToggleContentFormat()
     {
         if (CurrentMessage is not { } message || ContentFormat is not { } format) return;
@@ -105,7 +108,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private async Task DeleteMessage(Window window)
     {
         if (CurrentMessage is null) return;
-        if (ConnectionString is null) return;
+        if (MessageConnectionString is null) return;
 
         _loggingService.Log(
             "DANGER NOTE: Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages");
@@ -197,20 +200,20 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private async Task ResubmitMessage(Window window)
     {
         if (CurrentMessage is null) return;
-        if (ConnectionString is null) return;
+        if (MessageConnectionString is not { } connectionString) return;
         _loggingService.Log($"Resending DLQ message: {CurrentMessage!.MessageId}");
 
         try
         {
             if (Subscription is { Topic: not null })
                 await _topicHelper.ResubmitDlqMessage(
-                    ConnectionString,
+                    connectionString,
                     Subscription.Topic.Name,
                     Subscription.Name,
                     CurrentMessage);
 
             else if (Queue != null)
-                await _queueHelper.ResubmitDlqMessage(ConnectionString, Queue.Name, CurrentMessage);
+                await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage);
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 
@@ -232,7 +235,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private async Task DeadLetterMessage()
     {
         if (CurrentMessage is null) return;
-        if (ConnectionString is null) return;
+        if (MessageConnectionString is not { } connectionString) return;
 
         _loggingService.Log(
             "DANGER NOTE: Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages");
@@ -254,13 +257,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         {
             if (Subscription is { Topic: not null })
                 await _topicHelper.DeadLetterMessage(
-                    ConnectionString,
+                    connectionString,
                     Subscription.Topic.Name,
                     Subscription.Name,
                     CurrentMessage);
 
             else if (Queue != null)
-                await _queueHelper.DeadletterMessage(ConnectionString, Queue.Name, CurrentMessage);
+                await _queueHelper.DeadletterMessage(connectionString, Queue.Name, CurrentMessage);
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 

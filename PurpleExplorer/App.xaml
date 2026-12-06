@@ -9,7 +9,66 @@
     </Application.DataTemplates>
 
     <Application.Styles>
-        <FluentTheme />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <!--
+                    Warm dark-gray palette (modelled on the Claude Desktop dark theme) replacing Fluent's
+                    near-black defaults. Accent is left unset so the system accent color still applies.
+                    Window: #262624, raised surfaces (inputs, menus, flyouts): #30302E, text: #FAF9F5.
+                -->
+                <ColorPaletteResources x:Key="Dark"
+                                       RegionColor="#FF262624"
+                                       AltHigh="#FF262624"
+                                       AltMediumHigh="#CC1F1E1D"
+                                       AltMedium="#FF383836"
+                                       AltMediumLow="#FF30302E"
+                                       AltLow="#331F1E1D"
+                                       BaseHigh="#FFFAF9F5"
+                                       BaseMediumHigh="#CCFAF9F5"
+                                       BaseMedium="#99FAF9F5"
+                                       BaseMediumLow="#66FAF9F5"
+                                       BaseLow="#26FAF9F5"
+                                       ChromeLow="#FF1F1E1D"
+                                       ChromeMedium="#FF2A2A28"
+                                       ChromeMediumLow="#FF30302E"
+                                       ChromeHigh="#FF73726C"
+                                       ChromeGray="#FF73726C"
+                                       ChromeAltLow="#FFF2F1EC"
+                                       ChromeDisabledHigh="#FF3D3D3A"
+                                       ChromeDisabledLow="#FF8A8983"
+                                       ChromeWhite="#FFFAF9F5"
+                                       ListLow="#14FAF9F5"
+                                       ListMedium="#26FAF9F5" />
+                <!--
+                    Warm ivory palette (modelled on the Claude Desktop light theme) replacing Fluent's pure white
+                    and black. Accent is left unset so the system accent color still applies.
+                    Window: #FAF9F5, menus and flyouts: #FFFFFF, inputs: translucent white, text: #141413.
+                -->
+                <ColorPaletteResources x:Key="Light"
+                                       RegionColor="#FFFAF9F5"
+                                       AltHigh="#FFFFFFFF"
+                                       AltMediumHigh="#CCFFFFFF"
+                                       AltMedium="#99FFFFFF"
+                                       AltMediumLow="#99FFFFFF"
+                                       AltLow="#33FFFFFF"
+                                       BaseHigh="#FF141413"
+                                       BaseMediumHigh="#CC141413"
+                                       BaseMedium="#99141413"
+                                       BaseMediumLow="#66141413"
+                                       BaseLow="#26141413"
+                                       ChromeLow="#FFF0EEE6"
+                                       ChromeMedium="#FFEAE8E0"
+                                       ChromeMediumLow="#FFFFFFFF"
+                                       ChromeHigh="#FFD1CFC5"
+                                       ChromeGray="#FF87867F"
+                                       ChromeAltLow="#FF1F1E1D"
+                                       ChromeDisabledHigh="#FFD1CFC5"
+                                       ChromeDisabledLow="#FF87867F"
+                                       ChromeWhite="#FFFFFFFF"
+                                       ListLow="#0F141413"
+                                       ListMedium="#1F141413" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <StyleInclude Source="avares://PurpleExplorer/Styles/CommonStyles.xaml" />
     </Application.Styles>
@@ -23,12 +82,15 @@
     <!-- </Application.Resources> -->
 
     <Design.DataContext>
-        <vm:AppWindowViewModel />
+        <vm:MainWindowViewModel />
     </Design.DataContext>
 
+    <!-- macOS application menu. Windows/Linux get these items from the main window's menu bar. -->
     <NativeMenu.Menu>
         <NativeMenu>
-            <NativeMenuItem Header="About Purple Explorer" Command="{Binding Path=AboutPageCommand}" />
+            <NativeMenuItem Header="About Purple Explorer" Command="{Binding ShowAbout}" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Settings…" Command="{Binding ShowSettings}" Gesture="Cmd+OemComma" />
         </NativeMenu>
     </NativeMenu.Menu>
 </Application>

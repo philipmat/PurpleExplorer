@@ -1,10 +1,12 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.ReactiveUI;
 using Avalonia.Styling;
 using PurpleExplorer.Helpers;
+using PurpleExplorer.Helpers.Demo;
 using PurpleExplorer.Models;
 using PurpleExplorer.Services;
 using PurpleExplorer.ViewModels;
@@ -54,14 +56,55 @@ public class App : Application
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));
         Locator.CurrentMutable.RegisterLazySingleton(() => new LoggingService(), typeof(ILoggingService));
-        Locator.CurrentMutable.Register(() => new TopicHelper(state.AppSettings), typeof(ITopicHelper));
-        Locator.CurrentMutable.Register(() => new QueueHelper(state.AppSettings), typeof(IQueueHelper));
+        // --demo sends every connection to the in-memory demo; otherwise only the "demo" connection string does.
+        bool isDemoMode = ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } &&
+                          args.Contains(DemoServiceBus.CommandLineSwitch, StringComparer.OrdinalIgnoreCase);
+        var demoServiceBus = new DemoServiceBus();
+        if (isDemoMode)
+        {
+            Locator.CurrentMutable.Register(
+                () => new DemoTopicHelper(demoServiceBus, state.AppSettings), typeof(ITopicHelper));
+            Locator.CurrentMutable.Register(
+                () => new DemoQueueHelper(demoServiceBus, state.AppSettings), typeof(IQueueHelper));
+        }
+        else
+        {
+            Locator.CurrentMutable.Register(
+                () => new DemoAwareTopicHelper(
+                    new TopicHelper(state.AppSettings), new DemoTopicHelper(demoServiceBus, state.AppSettings)),
+                typeof(ITopicHelper));
+            Locator.CurrentMutable.Register(
+                () => new DemoAwareQueueHelper(
+                    new QueueHelper(state.AppSettings), new DemoQueueHelper(demoServiceBus, state.AppSettings)),
+                typeof(IQueueHelper));
+        }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow
+        {
+            var mainWindowViewModel = new MainWindowViewModel();
+            // The macOS application menu (App.xaml) binds against the application's DataContext.
+            DataContext = mainWindowViewModel;
+            var mainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel()
+                DataContext = mainWindowViewModel
             };
+            desktop.MainWindow = mainWindow;
+
+            if (isDemoMode)
+            {
+                mainWindow.Title += " (demo mode)";
+                mainWindow.Opened += ConnectToDemoNamespace;
+            }
+
+            async void ConnectToDemoNamespace(object? sender, EventArgs e)
+            {
+                mainWindow.Opened -= ConnectToDemoNamespace;
+                mainWindowViewModel.LoggingService.Log(
+                    "Demo mode: showing in-memory sample data. No Service Bus connection is made, and demo changes are discarded on exit.");
+                await mainWindowViewModel.Connect(
+                    new ServiceBusConnectionString { ConnectionString = DemoServiceBus.DefaultConnectionString });
+            }
+        }
 
         base.OnFrameworkInitializationCompleted();
     }
