@@ -70,6 +70,7 @@ Since forking from the original project, the following significant updates have 
     * added spinner to indicate background operations.
     * most details can be copied from windows (message body, DLQ reason, etc)
     * light/dark/system theme
+    * native menubar
 * Improved connection management and user experience (taller connection box, alerts for existing connections, etc.).
 * Re-queues selected messages (or all if none selected)
 * Can show messages headers (application properties) and add headers to new messages
@@ -77,6 +78,7 @@ Since forking from the original project, the following significant updates have 
 * Implemented comprehensive nullability fixes and code quality improvements
 * DX (editorconfig, better naming).
 * Added key bindings and buttons for closing windows.
+* Demo mode
 * Fixed various bugs including null reference exceptions, timeout issues, and app state handling.
 * Added support
   for [ASB emulator](https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=docker-linux-container)
