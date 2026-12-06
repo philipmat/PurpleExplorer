@@ -65,6 +65,22 @@
             <Setter Property="Width" Value="170" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <!--
+            Fluent's default paddings (ComboBox 12,5,0,7; TextBox/NumericUpDown 10,6,6,5) center the text's line box,
+            which leaves cap-height glyphs (digits, "On", "JSON") visibly high. These paddings center the glyphs instead.
+        -->
+        <Style Selector="ComboBox.value">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="12,7,0,5" />
+        </Style>
+        <Style Selector="TextBox.value">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,7,6,4" />
+        </Style>
+        <Style Selector="NumericUpDown.value">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="10,7,6,4" />
+        </Style>
     </Window.Styles>
 
     <ScrollViewer>
