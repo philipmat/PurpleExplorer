@@ -1,6 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using Avalonia.Controls;
 using MsBox.Avalonia.Enums;
 using PurpleExplorer.Helpers;

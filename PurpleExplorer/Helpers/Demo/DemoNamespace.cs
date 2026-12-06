@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Azure.Messaging.ServiceBus;
 
 namespace PurpleExplorer.Helpers.Demo;

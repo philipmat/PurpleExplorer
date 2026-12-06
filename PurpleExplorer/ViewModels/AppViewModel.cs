@@ -1,6 +1,4 @@
-using System;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using PurpleExplorer.Helpers;
