@@ -275,20 +275,26 @@ public class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        await Connect(ConnectionString);
+    }
+
+    public async Task Connect(ServiceBusConnectionString connectionString)
+    {
+        ConnectionString = connectionString;
         try
         {
             IsBusy = true;
             LoggingService.Log("Connecting...");
 
-            NamespaceProperties namespaceInfo = await _topicHelper.GetNamespaceInfo(ConnectionString);
-            IList<ServiceBusTopic> topics = await _topicHelper.GetTopicsAndSubscriptions(ConnectionString);
-            IList<ServiceBusQueue> queues = await _queueHelper.GetQueues(ConnectionString);
+            NamespaceProperties namespaceInfo = await _topicHelper.GetNamespaceInfo(connectionString);
+            IList<ServiceBusTopic> topics = await _topicHelper.GetTopicsAndSubscriptions(connectionString);
+            IList<ServiceBusQueue> queues = await _queueHelper.GetQueues(connectionString);
 
             var serviceBusResource = new ServiceBusResource
             {
                 Name = namespaceInfo.Name,
                 CreatedTime = namespaceInfo.CreatedTime,
-                ConnectionString = ConnectionString
+                ConnectionString = connectionString
             };
 
             serviceBusResource.AddQueues(queues.ToArray());

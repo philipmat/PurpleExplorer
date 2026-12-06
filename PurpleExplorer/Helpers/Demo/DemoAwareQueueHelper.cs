@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using PurpleExplorer.Models;
+using Message = PurpleExplorer.Models.Message;
+using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
+
+namespace PurpleExplorer.Helpers.Demo;
+
+/// <summary>
+///     Sends calls for the <see cref="DemoServiceBus.DefaultConnectionString" /> connection to the demo helper,
+///     and every other connection to Azure.
+/// </summary>
+public class DemoAwareQueueHelper(IQueueHelper azureHelper, IQueueHelper demoHelper) : IQueueHelper
+{
+    public Task<IList<ServiceBusQueue>> GetQueues(ServiceBusConnectionString connectionString) =>
+        For(connectionString).GetQueues(connectionString);
+
+    public Task<ServiceBusQueue> GetQueue(ServiceBusConnectionString connectionString, string queuePath) =>
+        For(connectionString).GetQueue(connectionString, queuePath);
+
+    public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content) =>
+        For(connectionString).SendMessage(connectionString, topicPath, content);
+
+    public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, AzureMessage message) =>
+        For(connectionString).SendMessage(connectionString, topicPath, message);
+
+    public Task<IList<Message>> GetMessages(ServiceBusConnectionString connectionString, string queueName) =>
+        For(connectionString).GetMessages(connectionString, queueName);
+
+    public Task<IList<Message>> GetDlqMessages(ServiceBusConnectionString connectionString, string queueName) =>
+        For(connectionString).GetDlqMessages(connectionString, queueName);
+
+    public Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
+        For(connectionString).DeadletterMessage(connectionString, queue, message);
+
+    public Task DeleteMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        Message message,
+        bool isDlq) =>
+        For(connectionString).DeleteMessage(connectionString, queue, message, isDlq);
+
+    public Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
+        For(connectionString).ResubmitDlqMessage(connectionString, queue, message);
+
+    public Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq) =>
+        For(connectionString).PurgeMessages(connectionString, queue, isDlq);
+
+    public Task PurgeSelectedMessages(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        bool isDlq,
+        IEnumerable<long> sequenceNumbers,
+        Action<long> onMessagePurged) =>
+        For(connectionString).PurgeSelectedMessages(connectionString, queue, isDlq, sequenceNumbers, onMessagePurged);
+
+    public Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue) =>
+        For(connectionString).TransferDlqMessages(connectionString, queue);
+
+    private IQueueHelper For(ServiceBusConnectionString connectionString) =>
+        DemoServiceBus.IsDemoConnectionString(connectionString) ? demoHelper : azureHelper;
+}
