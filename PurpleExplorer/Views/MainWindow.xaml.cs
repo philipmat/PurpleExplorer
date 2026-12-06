@@ -84,7 +84,8 @@ public class MainWindow : Window
 
             var keyBinding = new KeyBinding { Gesture = gesture };
             keyBinding.Bind<ICommand>(KeyBinding.CommandProperty, item.GetObservable(NativeMenuItem.CommandProperty)!);
-            keyBinding.Bind(KeyBinding.CommandParameterProperty,
+            keyBinding.Bind(
+                KeyBinding.CommandParameterProperty,
                 item.GetObservable(NativeMenuItem.CommandParameterProperty));
             KeyBindings.Add(keyBinding);
         }
@@ -147,7 +148,7 @@ public class MainWindow : Window
             return;
         }
 
-        foreach (var filter in viewModel.TreeFilterHistory)
+        foreach (string filter in viewModel.TreeFilterHistory)
         {
             var item = new MenuItem { Header = filter.Replace("_", "__"), MaxWidth = 400 };
             item.Click += (_, _) =>

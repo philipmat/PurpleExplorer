@@ -61,8 +61,8 @@ public sealed record DemoMessage
     public Message ToMessage(bool isDlq)
     {
         ServiceBusReceivedMessage receivedMessage = ServiceBusModelFactory.ServiceBusReceivedMessage(
-            body: Body,
-            messageId: MessageId,
+            Body,
+            MessageId,
             correlationId: CorrelationId,
             subject: Subject,
             contentType: ContentType,

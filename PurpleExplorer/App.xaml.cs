@@ -42,16 +42,17 @@ public class App : Application
         RxApp.SuspensionHost.CreateNewAppState = () => new AppState();
         RxApp.SuspensionHost.SetupDefaultSuspendResume(suspensionDriver);
         suspension.OnFrameworkInitializationCompleted();
-        AppState state = RxApp.SuspensionHost.GetAppState<AppState>();
-        state.AppSettings.WhenAnyValue(settings => settings.Theme).Subscribe(theme =>
-        {
-            RequestedThemeVariant = theme switch
+        var state = RxApp.SuspensionHost.GetAppState<AppState>();
+        state.AppSettings.WhenAnyValue(settings => settings.Theme)
+            .Subscribe(theme =>
             {
-                ThemePreference.Dark => ThemeVariant.Dark,
-                ThemePreference.Light => ThemeVariant.Light,
-                _ => ThemeVariant.Default
-            };
-        });
+                RequestedThemeVariant = theme switch
+                {
+                    ThemePreference.Dark => ThemeVariant.Dark,
+                    ThemePreference.Light => ThemeVariant.Light,
+                    _ => ThemeVariant.Default
+                };
+            });
 
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));
@@ -64,19 +65,23 @@ public class App : Application
         if (isDemoMode)
         {
             Locator.CurrentMutable.Register(
-                () => new DemoTopicHelper(demoServiceBus, state.AppSettings), typeof(ITopicHelper));
+                () => new DemoTopicHelper(demoServiceBus, state.AppSettings),
+                typeof(ITopicHelper));
             Locator.CurrentMutable.Register(
-                () => new DemoQueueHelper(demoServiceBus, state.AppSettings), typeof(IQueueHelper));
+                () => new DemoQueueHelper(demoServiceBus, state.AppSettings),
+                typeof(IQueueHelper));
         }
         else
         {
             Locator.CurrentMutable.Register(
                 () => new DemoAwareTopicHelper(
-                    new TopicHelper(state.AppSettings), new DemoTopicHelper(demoServiceBus, state.AppSettings)),
+                    new TopicHelper(state.AppSettings),
+                    new DemoTopicHelper(demoServiceBus, state.AppSettings)),
                 typeof(ITopicHelper));
             Locator.CurrentMutable.Register(
                 () => new DemoAwareQueueHelper(
-                    new QueueHelper(state.AppSettings), new DemoQueueHelper(demoServiceBus, state.AppSettings)),
+                    new QueueHelper(state.AppSettings),
+                    new DemoQueueHelper(demoServiceBus, state.AppSettings)),
                 typeof(IQueueHelper));
         }
 

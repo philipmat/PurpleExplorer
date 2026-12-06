@@ -160,7 +160,9 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 return;
             }
         }
-        throw new InvalidOperationException("The selected message could not be found. Refresh the messages and try again.");
+
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     public async Task<long> PurgeMessages(
@@ -205,7 +207,11 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
         path = isDlq ? $"{path}/$DeadLetterQueue" : path;
         return PurgeSelectedMessages(
-            connectionString, path, appSettings.TopicMessageFetchCount, sequenceNumbers, onMessagePurged);
+            connectionString,
+            path,
+            appSettings.TopicMessageFetchCount,
+            sequenceNumbers,
+            onMessagePurged);
     }
 
     public async Task<long> TransferDlqMessages(
@@ -282,7 +288,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             return;
         }
 
-        throw new InvalidOperationException("The selected message could not be found. Refresh the messages and try again.");
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     public async Task DeadLetterMessage(
@@ -378,5 +385,4 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
 
         return subscriptions;
     }
-
 }

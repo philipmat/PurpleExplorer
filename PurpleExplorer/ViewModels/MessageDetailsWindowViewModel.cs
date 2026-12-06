@@ -31,7 +31,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         _loggingService = loggingService ?? new LoggingService();
         _topicHelper = topicHelper ?? Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = queueHelper ?? Locator.Current.GetService<IQueueHelper>()!;
-        var settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();
+        AppSettings settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();
         _defaultContentFormat = settings.DefaultMessageContentFormat;
         _automaticallyFormatContent = settings.AutomaticallyFormatMessageContent;
         _highlightContentSyntax = settings.HighlightMessageContentSyntax;
@@ -169,7 +169,11 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
                 if (connectionString != null)
                 {
-                    await _queueHelper.DeleteMessage(connectionString, Queue.Name, CurrentMessage, CurrentMessage.IsDlq);
+                    await _queueHelper.DeleteMessage(
+                        connectionString,
+                        Queue.Name,
+                        CurrentMessage,
+                        CurrentMessage.IsDlq);
 
                     if (!CurrentMessage.IsDlq)
                         Queue.RemoveMessage(CurrentMessage.SequenceNumber);
@@ -178,7 +182,9 @@ public class MessageDetailsWindowViewModel : ViewModelBase
                 }
             }
             else
+            {
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            }
 
             _loggingService.Log($"Message deleted, MessageId: {CurrentMessage.MessageId}");
             MessageDeleted = true;

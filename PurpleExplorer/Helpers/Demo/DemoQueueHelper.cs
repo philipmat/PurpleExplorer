@@ -13,10 +13,12 @@ namespace PurpleExplorer.Helpers.Demo;
 public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings) : IQueueHelper
 {
     public Task<IList<ServiceBusQueue>> GetQueues(ServiceBusConnectionString connectionString) =>
-        serviceBus.ExecuteAsync<IList<ServiceBusQueue>>(connectionString, demoNamespace => demoNamespace.Queues.Values
-            .Take(appSettings.QueueListFetchCount)
-            .Select(ToQueue)
-            .ToList());
+        serviceBus.ExecuteAsync<IList<ServiceBusQueue>>(
+            connectionString,
+            demoNamespace => demoNamespace.Queues.Values
+                .Take(appSettings.QueueListFetchCount)
+                .Select(ToQueue)
+                .ToList());
 
     public Task<ServiceBusQueue> GetQueue(ServiceBusConnectionString connectionString, string queuePath) =>
         serviceBus.ExecuteAsync(connectionString, demoNamespace => ToQueue(demoNamespace.GetQueue(queuePath)));
@@ -25,35 +27,47 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         SendMessage(connectionString, queueName, new AzureMessage(content));
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string queueName, AzureMessage message) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetQueue(queueName).Enqueue(DemoMessage.FromAzureMessage(message)));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetQueue(queueName).Enqueue(DemoMessage.FromAzureMessage(message)));
 
     public Task<IList<Message>> GetMessages(ServiceBusConnectionString connectionString, string queueName) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetQueue(queueName).Peek(isDlq: false, appSettings.QueueMessageFetchCount));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetQueue(queueName).Peek(false, appSettings.QueueMessageFetchCount));
 
     public Task<IList<Message>> GetDlqMessages(ServiceBusConnectionString connectionString, string queueName) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetQueue(queueName).Peek(isDlq: true, appSettings.QueueMessageFetchCount));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetQueue(queueName).Peek(true, appSettings.QueueMessageFetchCount));
 
     public Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetQueue(queue).DeadLetter(message.MessageId));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetQueue(queue).DeadLetter(message.MessageId));
 
     public Task DeleteMessage(
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
         bool isDlq) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetQueue(queue).Remove(isDlq, message.SequenceNumber));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetQueue(queue).Remove(isDlq, message.SequenceNumber));
 
     public Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-        {
-            DemoEntity demoQueue = demoNamespace.GetQueue(queue);
-            demoQueue.Enqueue(demoQueue.TakeDeadLetter(message.SequenceNumber).ToResubmittedMessage());
-        });
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+            {
+                DemoEntity demoQueue = demoNamespace.GetQueue(queue);
+                demoQueue.Enqueue(demoQueue.TakeDeadLetter(message.SequenceNumber).ToResubmittedMessage());
+            });
 
     public Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq) =>
         serviceBus.ExecuteAsync(
@@ -78,26 +92,30 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
     }
 
     public Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-        {
-            DemoEntity demoQueue = demoNamespace.GetQueue(queue);
-            IList<DemoMessage> messages = demoQueue.TakeAllDeadLetters();
-            foreach (DemoMessage message in messages)
-                demoQueue.Enqueue(message.ToResubmittedMessage());
-            return (long)messages.Count;
-        }, DemoServiceBus.BulkLatencyMilliseconds);
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+            {
+                DemoEntity demoQueue = demoNamespace.GetQueue(queue);
+                IList<DemoMessage> messages = demoQueue.TakeAllDeadLetters();
+                foreach (DemoMessage message in messages)
+                    demoQueue.Enqueue(message.ToResubmittedMessage());
+                return (long)messages.Count;
+            },
+            DemoServiceBus.BulkLatencyMilliseconds);
 
     private static ServiceBusQueue ToQueue(DemoEntity queue) =>
-        new(ServiceBusModelFactory.QueueRuntimeProperties(
-            name: queue.Name,
-            activeMessageCount: queue.ActiveMessageCount,
-            scheduledMessageCount: 0,
-            deadLetterMessageCount: queue.DeadLetterMessageCount,
-            transferDeadLetterMessageCount: 0,
-            transferMessageCount: 0,
-            totalMessageCount: queue.ActiveMessageCount + queue.DeadLetterMessageCount,
-            sizeInBytes: queue.SizeInBytes,
-            createdAt: queue.CreatedAt,
-            updatedAt: queue.CreatedAt,
-            accessedAt: DateTimeOffset.UtcNow));
+        new(
+            ServiceBusModelFactory.QueueRuntimeProperties(
+                queue.Name,
+                queue.ActiveMessageCount,
+                0,
+                queue.DeadLetterMessageCount,
+                0,
+                0,
+                queue.ActiveMessageCount + queue.DeadLetterMessageCount,
+                queue.SizeInBytes,
+                queue.CreatedAt,
+                queue.CreatedAt,
+                DateTimeOffset.UtcNow));
 }

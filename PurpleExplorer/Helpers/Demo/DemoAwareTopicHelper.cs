@@ -83,8 +83,14 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged) =>
-        For(connectionString).PurgeSelectedMessages(
-            connectionString, topicPath, subscriptionPath, isDlq, sequenceNumbers, onMessagePurged);
+        For(connectionString)
+            .PurgeSelectedMessages(
+                connectionString,
+                topicPath,
+                subscriptionPath,
+                isDlq,
+                sequenceNumbers,
+                onMessagePurged);
 
     public Task<long> TransferDlqMessages(
         ServiceBusConnectionString connectionString,

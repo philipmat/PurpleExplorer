@@ -22,8 +22,6 @@
                     <SolidColorBrush x:Key="SettingsCardBorder" Color="#1F141413" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="SettingsCardBackground" Color="#0AFAF9F5" />
-                    <SolidColorBrush x:Key="SettingsCardBorder" Color="#1FFAF9F5" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

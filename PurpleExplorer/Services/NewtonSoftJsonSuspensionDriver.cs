@@ -10,6 +10,7 @@ namespace PurpleExplorer.Services;
 public class NewtonsoftJsonSuspensionDriver(string file) : ISuspensionDriver
 {
     private readonly object _saveLock = new();
+
     private readonly JsonSerializerSettings _settings = new()
     {
         TypeNameHandling = TypeNameHandling.All,

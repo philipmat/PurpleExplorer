@@ -27,13 +27,14 @@ internal sealed class SubscriptionDialog : Window
         content.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
         if (input != null)
             content.Children.Add(input);
-        content.Children.Add(new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Spacing = 8,
-            Children = { CancelButton, ActionButton }
-        });
+        content.Children.Add(
+            new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Spacing = 8,
+                Children = { CancelButton, ActionButton }
+            });
         Content = content;
     }
 
@@ -45,7 +46,10 @@ internal sealed class SubscriptionDialog : Window
         var name = new TextBox { Text = prefix + topicName + suffix };
         AutomationProperties.SetName(name, "Subscription name");
         var dialog = new SubscriptionDialog(
-            "Create new subscription", $"Enter a name for the new subscription on '{topicName}'.", "Create", name);
+            "Create new subscription",
+            $"Enter a name for the new subscription on '{topicName}'.",
+            "Create",
+            name);
 
         dialog.ActionButton.IsDefault = true;
         dialog.ActionButton.IsEnabled = !string.IsNullOrWhiteSpace(name.Text);
@@ -74,7 +78,10 @@ internal sealed class SubscriptionDialog : Window
         };
         AutomationProperties.SetName(subscriptions, "Subscription");
         var dialog = new SubscriptionDialog(
-            "Delete subscription", $"Choose the subscription to delete from '{topicName}'.", "Delete", subscriptions);
+            "Delete subscription",
+            $"Choose the subscription to delete from '{topicName}'.",
+            "Delete",
+            subscriptions);
 
         dialog.ActionButton.IsEnabled = false;
         subscriptions.SelectionChanged += (_, _) => dialog.ActionButton.IsEnabled = subscriptions.SelectedItem != null;
@@ -85,7 +92,8 @@ internal sealed class SubscriptionDialog : Window
 
     public static async Task<bool> ConfirmDeletion(string namespaceName, string topicName, string subscriptionName)
     {
-        var dialog = new SubscriptionDialog("Delete subscription",
+        var dialog = new SubscriptionDialog(
+            "Delete subscription",
             $"Delete subscription '{subscriptionName}' from topic '{topicName}' on '{namespaceName}'? This also deletes its messages.",
             "Delete");
 

@@ -45,11 +45,11 @@ public class AddMessageWindowViewModal : DialogViewModelBase
     {
         if (string.IsNullOrWhiteSpace(Message) || string.IsNullOrWhiteSpace(Title)) return;
 
-        SavedMessage newMessage = new SavedMessage
+        var newMessage = new SavedMessage
         {
             Message = Message,
             Title = Title,
-            ApplicationProperties = [..ApplicationProperties]
+            ApplicationProperties = [.. ApplicationProperties]
         };
         SavedMessages.Add(newMessage);
 

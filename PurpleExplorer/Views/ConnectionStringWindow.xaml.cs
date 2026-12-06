@@ -72,7 +72,7 @@ public class ConnectionStringWindow : Window
     {
         if (DataContext is not ConnectionStringWindowViewModel dataContext) return;
 
-        ListBox? listBox = this.FindControl<ListBox>("SavedConnectionStringListBox");
+        var listBox = this.FindControl<ListBox>("SavedConnectionStringListBox");
         if (listBox?.SelectedItem is not ServiceBusConnectionString connectionString) return;
         dataContext.SavedConnectionStrings.Remove(connectionString);
     }

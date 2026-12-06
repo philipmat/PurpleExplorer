@@ -33,20 +33,26 @@ internal static class DemoDataGenerator
     // Each body is broken in one way; Id becomes the message id, so the list reads as a catalogue in the app.
     private static readonly (string Id, string? ContentType, string Body, string Error)[] MalformedBodies =
     [
-        ("json-cut-off-partway", "application/json", "{\"orderId\":\"ORD-482913\",\"currency\":\"EUR\",\"lines\":[{\"sku\":\"SKU-118204\",\"quan",
+        ("json-cut-off-partway", "application/json",
+            "{\"orderId\":\"ORD-482913\",\"currency\":\"EUR\",\"lines\":[{\"sku\":\"SKU-118204\",\"quan",
             "Unexpected end of content while loading JObject. Path 'lines[0]', line 1, position 74."),
-        ("json-single-quotes-and-trailing-comma", "application/json", "{'orderId': 'ORD-120554', 'total': 129.95, 'paid': True,}",
+        ("json-single-quotes-and-trailing-comma", "application/json",
+            "{'orderId': 'ORD-120554', 'total': 129.95, 'paid': True,}",
             "Invalid property identifier character: '. Path '', line 1, position 1."),
-        ("json-nan-and-undefined-values", "application/json", "{\"paymentId\":\"PAY-771020\",\"amount\":NaN,\"retryAt\":undefined}",
+        ("json-nan-and-undefined-values", "application/json",
+            "{\"paymentId\":\"PAY-771020\",\"amount\":NaN,\"retryAt\":undefined}",
             "Unexpected character encountered while parsing value: N. Path 'amount', line 1, position 35."),
-        ("json-encoded-twice", "application/json", "\"{\\\"customerId\\\":\\\"CUS-300118\\\",\\\"email\\\":\\\"sam.patel7@example.com\\\"}\"",
+        ("json-encoded-twice", "application/json",
+            "\"{\\\"customerId\\\":\\\"CUS-300118\\\",\\\"email\\\":\\\"sam.patel7@example.com\\\"}\"",
             "Error converting value \"{\"customerId\":...}\" to type 'CustomerUpdated'. Path '', line 1, position 78."),
         ("xml-mismatched-tags", "application/xml",
             "<?xml version=\"1.0\" encoding=\"utf-8\"?><Invoice><InvoiceNumber>INV-559210</InvoiceNumber><Lines><Line><Sku>SKU-204411</Sku></Lines></Invoice>",
             "The 'Line' start tag on line 1 position 104 does not match the end tag of 'Lines'."),
-        ("xml-unescaped-ampersand", "text/xml", "<Shipment><ShipmentId>SHP-901233</ShipmentId><Carrier>DHL & Partners</Carrier></Shipment>",
+        ("xml-unescaped-ampersand", "text/xml",
+            "<Shipment><ShipmentId>SHP-901233</ShipmentId><Carrier>DHL & Partners</Carrier></Shipment>",
             "An error occurred while parsing EntityName. Line 1, position 66."),
-        ("xml-labelled-as-json", "application/json", "<?xml version=\"1.0\"?><Order><OrderId>ORD-662013</OrderId></Order>",
+        ("xml-labelled-as-json", "application/json",
+            "<?xml version=\"1.0\"?><Order><OrderId>ORD-662013</OrderId></Order>",
             "Unexpected character encountered while parsing value: <. Path '', line 0, position 0."),
         ("json-labelled-as-xml", "application/xml", "{\"sku\":\"SKU-440921\",\"quantityOnHand\":12}",
             "Data at the root level is invalid. Line 1, position 1."),
@@ -54,7 +60,8 @@ internal static class DemoDataGenerator
             "Message body is empty."),
         ("json-with-byte-order-mark", "application/json", "\uFEFF{\"returnId\":\"RET-310045\",\"reason\":\"damaged\"}",
             "Unexpected character encountered while parsing value: \uFEFF. Path '', line 0, position 0."),
-        ("binary-octet-stream", "application/octet-stream", "\u0089PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0001\u0000",
+        ("binary-octet-stream", "application/octet-stream",
+            "\u0089PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0001\u0000",
             "Unsupported content type 'application/octet-stream'."),
         ("form-encoded-with-no-content-type", null, "orderId=ORD-845120&status=created&total=59.90",
             "Unexpected character encountered while parsing value: o. Path '', line 0, position 0.")
@@ -78,14 +85,19 @@ internal static class DemoDataGenerator
     [
         (MaxDeliveryCountExceeded, "Message could not be consumed after 10 delivery attempts."),
         ("TTLExpiredException", "The message expired and was dead lettered."),
-        ("DeserializationFailed", "Unexpected character encountered while parsing value: <. Path '', line 0, position 0."),
+        ("DeserializationFailed",
+            "Unexpected character encountered while parsing value: <. Path '', line 0, position 0."),
         ("ValidationFailed", "Field 'currency' must be a three-letter ISO 4217 code."),
         ("HandlerTimeout", "Processing did not finish within the 00:05:00 lock duration.")
     ];
 
     private static readonly string[] Currencies = ["AUD", "EUR", "GBP", "USD"];
-    private static readonly string[] FirstNames = ["Alex", "Casey", "Jamie", "Jordan", "Morgan", "Riley", "Sam", "Taylor"];
-    private static readonly string[] LastNames = ["Chen", "Garcia", "Kowalski", "Nguyen", "Okafor", "Patel", "Silva", "Smith"];
+
+    private static readonly string[] FirstNames =
+        ["Alex", "Casey", "Jamie", "Jordan", "Morgan", "Riley", "Sam", "Taylor"];
+
+    private static readonly string[] LastNames =
+        ["Chen", "Garcia", "Kowalski", "Nguyen", "Okafor", "Patel", "Silva", "Smith"];
 
     private static readonly string[] Products =
     [
@@ -103,11 +115,9 @@ internal static class DemoDataGenerator
         {
             var topic = new DemoTopic(topicName) { CreatedAt = now.AddDays(-random.Next(30, 200)) };
             foreach (string subscriptionName in subscriptionNames)
-            {
                 topic.Subscriptions.Add(
                     subscriptionName,
                     CreateEntity(topicName, subscriptionName, $"{topicName}/{subscriptionName}", random, now));
-            }
 
             demoNamespace.Topics.Add(topicName, topic);
         }
@@ -134,7 +144,7 @@ internal static class DemoDataGenerator
         int total = active + deadLetters;
         DateTimeOffset start = now.AddHours(-random.Next(6, 7 * 24));
         TimeSpan step = (now.AddMinutes(-2) - start) / Math.Max(total, 1);
-        for (int index = 0; index < total; index++)
+        for (var index = 0; index < total; index++)
         {
             DateTimeOffset enqueuedTime = start + step * index + step * random.NextDouble();
             bool isMalformed = eventSource == MalformedTopic;
@@ -177,7 +187,7 @@ internal static class DemoDataGenerator
 
     private static DemoMessage CreateMessage(string eventSource, DateTimeOffset occurredAt, Random random)
     {
-        string messageId = NewGuid(random).ToString();
+        var messageId = NewGuid(random).ToString();
         string eventType = ToPascalCase(eventSource);
         JsonObject payload = CreatePayload(eventSource, occurredAt, random);
 
@@ -231,7 +241,7 @@ internal static class DemoDataGenerator
 
     private static JsonObject CreatePayload(string eventSource, DateTimeOffset occurredAt, Random random)
     {
-        string occurred = occurredAt.ToString("O");
+        var occurred = occurredAt.ToString("O");
         string action = eventSource.Contains('.') ? eventSource[(eventSource.IndexOf('.') + 1)..] : eventSource;
         return Domain(eventSource) switch
         {
@@ -297,16 +307,15 @@ internal static class DemoDataGenerator
     private static JsonArray Lines(Random random, int count)
     {
         var lines = new JsonArray();
-        for (int index = 0; index < count; index++)
-        {
-            lines.Add(new JsonObject
-            {
-                ["sku"] = Id(random, "SKU"),
-                ["name"] = Pick(random, Products),
-                ["quantity"] = random.Next(1, 4),
-                ["unitPrice"] = Money(random)
-            });
-        }
+        for (var index = 0; index < count; index++)
+            lines.Add(
+                new JsonObject
+                {
+                    ["sku"] = Id(random, "SKU"),
+                    ["name"] = Pick(random, Products),
+                    ["quantity"] = random.Next(1, 4),
+                    ["unitPrice"] = Money(random)
+                });
 
         return lines;
     }
@@ -334,10 +343,11 @@ internal static class DemoDataGenerator
 
     private static string Domain(string eventSource) => eventSource.Split('.', '-')[0];
 
-    private static string ToPascalCase(string eventSource) => string.Concat(eventSource
-        .Split('.', '-')
-        .Where(part => part.Length > 0)
-        .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
+    private static string ToPascalCase(string eventSource) => string.Concat(
+        eventSource
+            .Split('.', '-')
+            .Where(part => part.Length > 0)
+            .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
 
     private static string Id(Random random, string prefix) => $"{prefix}-{random.Next(100_000, 1_000_000)}";
 
@@ -355,7 +365,7 @@ internal static class DemoDataGenerator
     // string.GetHashCode is randomized per process; FNV-1a keeps the data stable between runs.
     private static int StableSeed(string text)
     {
-        uint hash = 2166136261;
+        var hash = 2166136261;
         foreach (char character in text)
             hash = (hash ^ character) * 16777619;
         return unchecked((int)hash);

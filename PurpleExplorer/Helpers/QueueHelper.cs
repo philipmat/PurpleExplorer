@@ -120,7 +120,9 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
                 return;
             }
         }
-        throw new InvalidOperationException("The selected message could not be found. Refresh the messages and try again.");
+
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     public async Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message)
@@ -161,7 +163,8 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             return;
         }
 
-        throw new InvalidOperationException("The selected message could not be found. Refresh the messages and try again.");
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     public async Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq)
@@ -200,7 +203,11 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
     {
         string path = isDlq ? $"{queue}/$DeadLetterQueue" : queue;
         return PurgeSelectedMessages(
-            connectionString, path, appSettings.QueueMessageFetchCount, sequenceNumbers, onMessagePurged);
+            connectionString,
+            path,
+            appSettings.QueueMessageFetchCount,
+            sequenceNumbers,
+            onMessagePurged);
     }
 
     public async Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queuePath)

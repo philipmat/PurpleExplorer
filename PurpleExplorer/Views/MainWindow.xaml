@@ -62,7 +62,8 @@
                     <NativeMenuItem Header="Refresh" Command="{Binding RefreshCommand}"
                                     Gesture="{OnPlatform F5, macOS=Cmd+R}" />
                     <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="Show DLQ" ToggleType="CheckBox" Command="{Binding ToggleShowDlqOnlyCommand}"
+                    <NativeMenuItem Header="Show DLQ" ToggleType="CheckBox"
+                                    Command="{Binding ToggleShowDlqOnlyCommand}"
                                     IsChecked="{Binding ShowDlqOnly, Mode=OneWay}" />
                     <NativeMenuItem Header="Show Queues with Messages" ToggleType="CheckBox"
                                     Command="{Binding ToggleQueuesWithMessagesCommand}"
@@ -177,12 +178,14 @@
                         </MenuItem>
                         <MenuItem Header="Show DLQ" ToggleType="CheckBox"
                                   IsChecked="{Binding ShowDlqOnly, Mode=TwoWay}" />
-                        <MenuItem Header="Show Queues with Messages" Command="{Binding ToggleQueuesWithMessagesCommand}">
+                        <MenuItem Header="Show Queues with Messages"
+                                  Command="{Binding ToggleQueuesWithMessagesCommand}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-check" IsVisible="{Binding ShowQueuesWithMessages}" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Show Topics with Messages" Command="{Binding ToggleTopicsWithMessagesCommand}">
+                        <MenuItem Header="Show Topics with Messages"
+                                  Command="{Binding ToggleTopicsWithMessagesCommand}">
                             <MenuItem.Icon>
                                 <i:Icon Value="fa-check" IsVisible="{Binding ShowTopicsWithMessages}" />
                             </MenuItem.Icon>
@@ -224,9 +227,11 @@
                                      Margin="5" KeyDown="TreeFilter_KeyDown" LostFocus="TreeFilter_LostFocus">
                                 <TextBox.InnerRightContent>
                                     <StackPanel Orientation="Horizontal">
-                                        <CheckBox IsChecked="{Binding IsRegex}" Content="Regex" VerticalAlignment="Center"
+                                        <CheckBox IsChecked="{Binding IsRegex}" Content="Regex"
+                                                  VerticalAlignment="Center"
                                                   Margin="0,0,5,0" BorderThickness="0" Background="Transparent" />
-                                        <DropDownButton x:Name="TopicFilterHistoryButton" AutomationProperties.Name="Recent tree filters"
+                                        <DropDownButton x:Name="TopicFilterHistoryButton"
+                                                        AutomationProperties.Name="Recent tree filters"
                                                         ToolTip.Tip="Recent tree filters" Padding="6,0"
                                                         Background="Transparent" BorderThickness="0">
                                             <DropDownButton.Flyout>
@@ -283,9 +288,11 @@
                                      Margin="5" KeyDown="TreeFilter_KeyDown" LostFocus="TreeFilter_LostFocus">
                                 <TextBox.InnerRightContent>
                                     <StackPanel Orientation="Horizontal">
-                                        <CheckBox IsChecked="{Binding IsRegex}" Content="Regex" VerticalAlignment="Center"
+                                        <CheckBox IsChecked="{Binding IsRegex}" Content="Regex"
+                                                  VerticalAlignment="Center"
                                                   Margin="0,0,5,0" BorderThickness="0" Background="Transparent" />
-                                        <DropDownButton x:Name="QueueFilterHistoryButton" AutomationProperties.Name="Recent tree filters"
+                                        <DropDownButton x:Name="QueueFilterHistoryButton"
+                                                        AutomationProperties.Name="Recent tree filters"
                                                         ToolTip.Tip="Recent tree filters" Padding="6,0"
                                                         Background="Transparent" BorderThickness="0">
                                             <DropDownButton.Flyout>

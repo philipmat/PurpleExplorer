@@ -28,22 +28,23 @@ public static class MessageBoxHelper
 
         const string clearFilters = "Clear existing filters";
         const string keepFilters = "Keep existing filters";
-        IMsBox<string> box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
-        {
-            ContentTitle = "Apply message filter",
-            ContentMessage = "Clear the existing filters or keep them applied? " +
-                             "Tree search and Show DLQ are shared by both trees.",
-            ButtonDefinitions =
-            [
-                new ButtonDefinition { Name = clearFilters },
-                new ButtonDefinition { Name = keepFilters, IsDefault = true },
-                new ButtonDefinition { Name = "Cancel", IsCancel = true }
-            ],
-            Icon = Icon.Info,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        });
+        IMsBox<string> box = MessageBoxManager.GetMessageBoxCustom(
+            new MessageBoxCustomParams
+            {
+                ContentTitle = "Apply message filter",
+                ContentMessage = "Clear the existing filters or keep them applied? " +
+                                 "Tree search and Show DLQ are shared by both trees.",
+                ButtonDefinitions =
+                [
+                    new ButtonDefinition { Name = clearFilters },
+                    new ButtonDefinition { Name = keepFilters, IsDefault = true },
+                    new ButtonDefinition { Name = "Cancel", IsCancel = true }
+                ],
+                Icon = Icon.Info,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            });
 
-        return (await box.ShowWindowDialogAsync(owner)) switch
+        return await box.ShowWindowDialogAsync(owner) switch
         {
             clearFilters => true,
             keepFilters => false,

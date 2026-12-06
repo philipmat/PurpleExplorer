@@ -27,7 +27,7 @@ internal static class MessageSyntaxHighlighter
 
     private static IEnumerable<SyntaxToken> TokenizeJson(string text)
     {
-        int index = 0;
+        var index = 0;
         while (index < text.Length)
         {
             int start = index;
@@ -47,7 +47,7 @@ internal static class MessageSyntaxHighlighter
                 while (next < text.Length && char.IsWhiteSpace(text[next]))
                     next++;
 
-                var kind = next < text.Length && text[next] == ':' ? TokenKind.Name : TokenKind.String;
+                TokenKind kind = next < text.Length && text[next] == ':' ? TokenKind.Name : TokenKind.String;
                 yield return new SyntaxToken(start, index - start, kind);
             }
             else if (current is '{' or '}' or '[' or ']' or ':' or ',')
@@ -113,7 +113,7 @@ internal static class MessageSyntaxHighlighter
 
     private static IEnumerable<SyntaxToken> TokenizeXml(string text)
     {
-        int index = 0;
+        var index = 0;
         while (index < text.Length)
         {
             int start = index;
@@ -147,7 +147,7 @@ internal static class MessageSyntaxHighlighter
 
                 yield return new SyntaxToken(start, index - start, TokenKind.Markup);
 
-                foreach (var token in TokenizeXmlTag(text, index))
+                foreach (SyntaxToken token in TokenizeXmlTag(text, index))
                 {
                     yield return token;
                     index = token.Start + token.Length;
@@ -182,7 +182,7 @@ internal static class MessageSyntaxHighlighter
             {
                 int closingQuote = text.IndexOf(current, index);
                 index = closingQuote < 0 ? text.Length : closingQuote + 1;
-                foreach (var token in TokenizeXmlAttribute(text, start, index))
+                foreach (SyntaxToken token in TokenizeXmlAttribute(text, start, index))
                     yield return token;
             }
             else if (IsXmlNameStart(current))
@@ -221,7 +221,7 @@ internal static class MessageSyntaxHighlighter
 
     private static int ReadXmlDeclaration(string text, int index)
     {
-        int bracketDepth = 0;
+        var bracketDepth = 0;
         while (index < text.Length)
         {
             if (StartsAt(text, index, "<!--"))
@@ -237,11 +237,17 @@ internal static class MessageSyntaxHighlighter
                 index = closingQuote < 0 ? text.Length : closingQuote + 1;
             }
             else if (current == '[')
+            {
                 bracketDepth++;
+            }
             else if (current == ']' && bracketDepth > 0)
+            {
                 bracketDepth--;
+            }
             else if (current == '>' && bracketDepth == 0)
+            {
                 break;
+            }
         }
 
         return index;
@@ -286,10 +292,13 @@ internal static class MessageSyntaxHighlighter
     }
 
     private static bool IsXmlNameStart(char character) => character is '_' or ':' || char.IsLetter(character) ||
-        char.IsSurrogate(character);
+                                                          char.IsSurrogate(character);
 
     private static bool IsXmlNameCharacter(char character) => IsXmlNameStart(character) ||
-        char.IsDigit(character) || character is '-' or '.' or '\u00b7' or >= '\u0300' and <= '\u036f' or '\u203f' or '\u2040';
+                                                              char.IsDigit(character) ||
+                                                              character is '-' or '.' or '\u00b7'
+                                                                  or >= '\u0300' and <= '\u036f' or '\u203f'
+                                                                  or '\u2040';
 
     private static bool StartsAt(string text, int index, string value) =>
         text.AsSpan(index).StartsWith(value, StringComparison.Ordinal);

@@ -28,13 +28,13 @@ public class AppViewModel : ViewModelBase
 
     public async Task ShowSettings()
     {
-        var settings = _appState.AppSettings;
-        var previousTheme = settings.Theme;
-        var previousContentFormat = settings.DefaultMessageContentFormat;
-        var previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
-        var previousHighlightSyntax = settings.HighlightMessageContentSyntax;
-        var previousShowCommandBar = settings.ShowCommandBar;
-        var previousSeparateWindows = settings.OpenConnectionsInSeparateWindows;
+        AppSettings settings = _appState.AppSettings;
+        ThemePreference previousTheme = settings.Theme;
+        MessageContentFormat previousContentFormat = settings.DefaultMessageContentFormat;
+        bool previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
+        bool previousHighlightSyntax = settings.HighlightMessageContentSyntax;
+        bool previousShowCommandBar = settings.ShowCommandBar;
+        bool previousSeparateWindows = settings.OpenConnectionsInSeparateWindows;
         await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         foreach (MainWindowViewModel viewModel in WindowHelper.MainWindowViewModels)
             viewModel.OnTreeFilterHistoryLimitChanged();

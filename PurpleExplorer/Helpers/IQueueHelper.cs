@@ -25,11 +25,13 @@ public interface IQueueHelper
 
     Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message);
     Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq);
+
     Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string queue,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged);
+
     Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue);
 }

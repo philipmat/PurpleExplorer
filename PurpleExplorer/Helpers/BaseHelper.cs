@@ -14,7 +14,7 @@ public abstract class BaseHelper
 
     protected ServiceBusAdministrationClient GetManagementClient(ServiceBusConnectionString connectionString)
     {
-        var managementConnectionString = GetManagementConnectionString(connectionString.ConnectionString);
+        string managementConnectionString = GetManagementConnectionString(connectionString.ConnectionString);
 
         if (connectionString.UseManagedIdentity)
             return new ServiceBusAdministrationClient(managementConnectionString, new DefaultAzureCredential());
@@ -50,7 +50,7 @@ public abstract class BaseHelper
 
     protected ServiceBusClient GetServiceBusClient(ServiceBusConnectionString connectionString)
     {
-        var messagingConnectionString = GetMessagingConnectionString(connectionString.ConnectionString);
+        string messagingConnectionString = GetMessagingConnectionString(connectionString.ConnectionString);
 
         if (connectionString.UseManagedIdentity)
             return new ServiceBusClient(messagingConnectionString, new DefaultAzureCredential());
@@ -121,11 +121,9 @@ public abstract class BaseHelper
                 // Retry against the now-empty batch. If it still does not fit, this single message
                 // exceeds the entity's maximum message size and cannot be transferred.
                 if (!batch.TryAddMessage(message))
-                {
                     throw new ServiceBusException(
                         $"Message '{message.MessageId}' is too large to fit in a single batch and cannot be transferred.",
                         ServiceBusFailureReason.MessageSizeExceeded);
-                }
             }
 
             if (batch.Count > 0)
@@ -149,9 +147,7 @@ public abstract class BaseHelper
 
         // If emulator mode, ensure port 5300 for management operations
         if (connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase))
-        {
             return EnsurePort(connectionString, "5300");
-        }
         return connectionString;
     }
 
@@ -162,38 +158,32 @@ public abstract class BaseHelper
 
         // If emulator mode, ensure port 5672 for messaging operations
         if (connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase))
-        {
             return EnsurePort(connectionString, "5672");
-        }
         return connectionString;
     }
 
     private string EnsurePort(string connectionString, string port)
     {
         // Parse the connection string to modify the Endpoint
-        var parts = connectionString.Split(';');
-        for (int i = 0; i < parts.Length; i++)
-        {
+        string[] parts = connectionString.Split(';');
+        for (var i = 0; i < parts.Length; i++)
             if (parts[i].StartsWith("Endpoint=", StringComparison.OrdinalIgnoreCase))
             {
-                var endpoint = parts[i].Substring("Endpoint=".Length);
+                string endpoint = parts[i].Substring("Endpoint=".Length);
 
                 // Remove any existing port
                 if (endpoint.Contains(":"))
                 {
-                    var uriParts = endpoint.Split(':');
+                    string[] uriParts = endpoint.Split(':');
                     if (uriParts.Length >= 2)
-                    {
                         // Reconstruct without port: sb://hostname
                         endpoint = $"{uriParts[0]}:{uriParts[1]}";
-                    }
                 }
 
                 // Add the specified port
                 parts[i] = $"Endpoint={endpoint}:{port}";
                 break;
             }
-        }
 
         return string.Join(";", parts);
     }

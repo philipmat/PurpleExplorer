@@ -148,7 +148,8 @@
                                            IsVisible="{Binding !!ContentFormatError}" />
                             </StackPanel>
                             <i:MessageContentTextBlock TextWrapping="Wrap" MinHeight="200" Margin="5" Padding="10,6"
-                                                       SourceText="{Binding DisplayContent}" Syntax="{Binding ContentSyntax}"
+                                                       SourceText="{Binding DisplayContent}"
+                                                       Syntax="{Binding ContentSyntax}"
                                                        AutomationProperties.LabeledBy="{Binding #ContentLabel}" />
                         </DockPanel>
 
