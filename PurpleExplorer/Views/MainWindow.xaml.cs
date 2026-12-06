@@ -1,14 +1,7 @@
-﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows.Input;
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
 
 namespace PurpleExplorer.Views;
 

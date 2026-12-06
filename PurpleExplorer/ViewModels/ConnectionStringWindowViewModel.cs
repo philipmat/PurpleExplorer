@@ -1,7 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using PurpleExplorer.Models;
-using ReactiveUI;
-using Splat;
+﻿using Splat;
 
 namespace PurpleExplorer.ViewModels;
 

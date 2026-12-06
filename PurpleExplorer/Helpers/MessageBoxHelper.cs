@@ -1,5 +1,4 @@
-﻿using Avalonia.Controls;
-using MsBox.Avalonia;
+﻿using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;

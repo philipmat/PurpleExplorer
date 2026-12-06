@@ -1,5 +1,3 @@
-using PurpleExplorer.Models;
-
 namespace PurpleExplorer.Helpers;
 
 internal static class MessageSyntaxHighlighter

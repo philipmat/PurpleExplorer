@@ -1,7 +1,4 @@
 ﻿using Azure.Identity;
-using Azure.Messaging.ServiceBus;
-using Azure.Messaging.ServiceBus.Administration;
-using PurpleExplorer.Models;
 
 namespace PurpleExplorer.Helpers;
 

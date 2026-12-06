@@ -1,18 +1,12 @@
 ﻿using System.Collections;
-using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Azure.Messaging.ServiceBus;
-using Azure.Messaging.ServiceBus.Administration;
 using DynamicData;
 using MsBox.Avalonia.Enums;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
 using PurpleExplorer.Services;
 using PurpleExplorer.Views;
-using ReactiveUI;
 using Splat;
 using Message = PurpleExplorer.Models.Message;
 

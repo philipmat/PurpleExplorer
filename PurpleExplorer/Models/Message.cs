@@ -1,5 +1,3 @@
-using Azure.Messaging.ServiceBus;
-
 namespace PurpleExplorer.Models;
 
 public class Message

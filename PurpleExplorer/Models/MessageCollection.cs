@@ -1,6 +1,4 @@
-using System.Collections.ObjectModel;
 using DynamicData;
-using ReactiveUI;
 
 namespace PurpleExplorer.Models;
 

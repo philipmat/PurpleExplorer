@@ -1,7 +1,4 @@
-﻿using Avalonia.Controls;
-using PurpleExplorer.ViewModels;
-
-namespace PurpleExplorer.Helpers;
+﻿namespace PurpleExplorer.Helpers;
 
 public static class ModalWindowHelper
 {

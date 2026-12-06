@@ -1,9 +1,4 @@
-using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
 
 namespace PurpleExplorer.Views;
 

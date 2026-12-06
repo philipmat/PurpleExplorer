@@ -1,8 +1,4 @@
-﻿using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
-
-namespace PurpleExplorer.Views;
+﻿namespace PurpleExplorer.Views;
 
 public class MessageDetailsWindow : Window
 {

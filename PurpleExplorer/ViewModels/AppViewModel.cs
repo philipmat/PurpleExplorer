@@ -1,10 +1,6 @@
 using System.Reactive.Linq;
-using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
 using PurpleExplorer.Views;
-using ReactiveUI;
 using Splat;
 
 namespace PurpleExplorer.ViewModels;

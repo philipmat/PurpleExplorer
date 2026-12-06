@@ -1,4 +1,3 @@
-using Azure.Messaging.ServiceBus;
 using Message = PurpleExplorer.Models.Message;
 
 namespace PurpleExplorer.Helpers.Demo;

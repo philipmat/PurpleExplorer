@@ -1,15 +1,8 @@
-﻿using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Markup.Xaml;
-using Avalonia.ReactiveUI;
+﻿using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
-using PurpleExplorer.Helpers;
 using PurpleExplorer.Helpers.Demo;
-using PurpleExplorer.Models;
 using PurpleExplorer.Services;
-using PurpleExplorer.ViewModels;
 using PurpleExplorer.Views;
-using ReactiveUI;
 using Splat;
 
 namespace PurpleExplorer;

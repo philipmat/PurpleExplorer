@@ -1,5 +1,3 @@
-using Azure.Messaging.ServiceBus;
-
 namespace PurpleExplorer.Helpers.Demo;
 
 public sealed class DemoNamespace(string name, DateTimeOffset createdTime)

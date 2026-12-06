@@ -1,7 +1,4 @@
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using PurpleExplorer.ViewModels;
 using PurpleExplorer.Views;
 
 namespace PurpleExplorer.Helpers;

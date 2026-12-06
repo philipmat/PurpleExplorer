@@ -1,5 +1,4 @@
 using System.Runtime.Serialization;
-using ReactiveUI;
 
 namespace PurpleExplorer.Models;
 

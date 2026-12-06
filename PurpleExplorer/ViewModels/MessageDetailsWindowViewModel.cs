@@ -1,10 +1,6 @@
 ﻿using System.Windows.Input;
-using Avalonia.Controls;
 using MsBox.Avalonia.Enums;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
 using PurpleExplorer.Services;
-using ReactiveUI;
 using Splat;
 
 namespace PurpleExplorer.ViewModels;
