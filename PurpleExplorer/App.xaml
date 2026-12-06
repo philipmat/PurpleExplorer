@@ -39,6 +39,34 @@
                                        ChromeWhite="#FFFAF9F5"
                                        ListLow="#14FAF9F5"
                                        ListMedium="#26FAF9F5" />
+                <!--
+                    Warm ivory palette (modelled on the Claude Desktop light theme) replacing Fluent's pure white
+                    and black. Accent is left unset so the system accent color still applies.
+                    Window: #FAF9F5, menus and flyouts: #FFFFFF, inputs: translucent white, text: #141413.
+                -->
+                <ColorPaletteResources x:Key="Light"
+                                       RegionColor="#FFFAF9F5"
+                                       AltHigh="#FFFFFFFF"
+                                       AltMediumHigh="#CCFFFFFF"
+                                       AltMedium="#99FFFFFF"
+                                       AltMediumLow="#99FFFFFF"
+                                       AltLow="#33FFFFFF"
+                                       BaseHigh="#FF141413"
+                                       BaseMediumHigh="#CC141413"
+                                       BaseMedium="#99141413"
+                                       BaseMediumLow="#66141413"
+                                       BaseLow="#26141413"
+                                       ChromeLow="#FFF0EEE6"
+                                       ChromeMedium="#FFEAE8E0"
+                                       ChromeMediumLow="#FFFFFFFF"
+                                       ChromeHigh="#FFD1CFC5"
+                                       ChromeGray="#FF87867F"
+                                       ChromeAltLow="#FF1F1E1D"
+                                       ChromeDisabledHigh="#FFD1CFC5"
+                                       ChromeDisabledLow="#FF87867F"
+                                       ChromeWhite="#FFFFFFFF"
+                                       ListLow="#0F141413"
+                                       ListMedium="#1F141413" />
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />

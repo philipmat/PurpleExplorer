@@ -18,8 +18,8 @@
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="SettingsCardBackground" Color="#08000000" />
-                    <SolidColorBrush x:Key="SettingsCardBorder" Color="#1A000000" />
+                    <SolidColorBrush x:Key="SettingsCardBackground" Color="#0A141413" />
+                    <SolidColorBrush x:Key="SettingsCardBorder" Color="#1F141413" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="SettingsCardBackground" Color="#0AFAF9F5" />
