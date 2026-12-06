@@ -60,10 +60,14 @@ public class AppViewModel : ViewModelBase
     {
         await MessageBoxHelper.ShowMessage(
             "About Purple Explorer",
-            $"Purple Explorer v{AppVersionText} - cross-platform Azure Service Bus explorer (Windows, macOS, Linux) \n\n" +
-            "Thank you for using Purple Explorer! \n " +
-            "For updated information on the functionalities that Purple Explorer supports, please visit: \n " +
-            "https://github.com/telstrapurple/PurpleExplorer ");
+            $"""
+             Purple Explorer v{AppVersionText}
+             Cross-platform Azure Service Bus explorer (Windows, macOS, Linux)
+
+             Thank you for using Purple Explorer!
+             For updated information on the functionalities that Purple Explorer supports, please visit:
+             https://github.com/philipmat/PurpleExplorer
+             """);
     }
 
     /// <summary>Closes every window; closing only the first one would leave the others running.</summary>
