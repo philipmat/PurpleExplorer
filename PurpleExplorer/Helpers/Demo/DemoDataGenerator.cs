@@ -14,42 +14,62 @@ internal static class DemoDataGenerator
 {
     private const string MaxDeliveryCountExceeded = "MaxDeliveryCountExceeded";
 
+    // Every message in this topic has a body the message viewer cannot parse cleanly.
+    private const string MalformedTopic = "some.bad.messages";
+
     private static readonly (string Name, string[] Subscriptions)[] TopicDefinitions =
     [
-        ("audit.events", ["archive", "compliance", "siem-export"]),
-        ("customers.registered", ["analytics", "crm-sync", "fraud-screening", "welcome-email"]),
-        ("customers.updated", ["analytics", "crm-sync", "search-indexer"]),
-        ("inventory.adjusted", ["analytics", "reorder-planner", "warehouse-sync"]),
-        ("inventory.low-stock", ["notifications", "purchasing"]),
-        ("invoices.issued", ["accounting", "archive", "email-dispatch", "pdf-renderer"]),
-        ("legacy.sync", []),
-        ("notifications.email", ["audit", "sendgrid-relay"]),
-        ("notifications.push", ["audit", "mobile-gateway"]),
-        ("orders.cancelled", ["analytics", "billing", "fulfillment", "notifications"]),
-        ("orders.created", ["analytics", "billing", "fraud-screening", "fulfillment", "loyalty-points", "notifications"]),
-        ("orders.shipped", ["analytics", "customer-portal", "notifications"]),
-        ("payments.authorized", ["analytics", "ledger", "order-orchestrator"]),
+        ("orders.created", ["analytics", "billing", "fulfillment", "notifications"]),
         ("payments.failed", ["ledger", "notifications", "retry-processor"]),
-        ("payments.refunded", ["analytics", "ledger", "notifications"]),
         ("reports.daily", ["finance-dashboard", "ops-dashboard"]),
-        ("returns.requested", ["notifications", "refund-processor", "warehouse-sync"]),
         // Subscription names match the default "test-" prefix, so they can be deleted without the extra prompt.
         ("sandbox", ["test-alice", "test-bob", "test-load-check"]),
-        ("search.reindex", ["customers-indexer", "products-indexer"]),
-        ("shipments.tracking", ["carrier-dhl", "carrier-ups", "customer-portal"])
+        (MalformedTopic, ["examples"])
     ];
 
     private static readonly string[] QueueNames =
         ["email-outbox", "image-resize-jobs", "pdf-render-jobs", "scheduled-reports", "webhook-deliveries"];
 
+    // Each body is broken in one way; Id becomes the message id, so the list reads as a catalogue in the app.
+    private static readonly (string Id, string? ContentType, string Body, string Error)[] MalformedBodies =
+    [
+        ("json-cut-off-partway", "application/json", "{\"orderId\":\"ORD-482913\",\"currency\":\"EUR\",\"lines\":[{\"sku\":\"SKU-118204\",\"quan",
+            "Unexpected end of content while loading JObject. Path 'lines[0]', line 1, position 74."),
+        ("json-single-quotes-and-trailing-comma", "application/json", "{'orderId': 'ORD-120554', 'total': 129.95, 'paid': True,}",
+            "Invalid property identifier character: '. Path '', line 1, position 1."),
+        ("json-nan-and-undefined-values", "application/json", "{\"paymentId\":\"PAY-771020\",\"amount\":NaN,\"retryAt\":undefined}",
+            "Unexpected character encountered while parsing value: N. Path 'amount', line 1, position 35."),
+        ("json-encoded-twice", "application/json", "\"{\\\"customerId\\\":\\\"CUS-300118\\\",\\\"email\\\":\\\"sam.patel7@example.com\\\"}\"",
+            "Error converting value \"{\"customerId\":...}\" to type 'CustomerUpdated'. Path '', line 1, position 78."),
+        ("xml-mismatched-tags", "application/xml",
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><Invoice><InvoiceNumber>INV-559210</InvoiceNumber><Lines><Line><Sku>SKU-204411</Sku></Lines></Invoice>",
+            "The 'Line' start tag on line 1 position 104 does not match the end tag of 'Lines'."),
+        ("xml-unescaped-ampersand", "text/xml", "<Shipment><ShipmentId>SHP-901233</ShipmentId><Carrier>DHL & Partners</Carrier></Shipment>",
+            "An error occurred while parsing EntityName. Line 1, position 66."),
+        ("xml-labelled-as-json", "application/json", "<?xml version=\"1.0\"?><Order><OrderId>ORD-662013</OrderId></Order>",
+            "Unexpected character encountered while parsing value: <. Path '', line 0, position 0."),
+        ("json-labelled-as-xml", "application/xml", "{\"sku\":\"SKU-440921\",\"quantityOnHand\":12}",
+            "Data at the root level is invalid. Line 1, position 1."),
+        ("empty-body", "application/json", "",
+            "Message body is empty."),
+        ("json-with-byte-order-mark", "application/json", "\uFEFF{\"returnId\":\"RET-310045\",\"reason\":\"damaged\"}",
+            "Unexpected character encountered while parsing value: \uFEFF. Path '', line 0, position 0."),
+        ("binary-octet-stream", "application/octet-stream", "\u0089PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR\u0000\u0000\u0001\u0000",
+            "Unsupported content type 'application/octet-stream'."),
+        ("form-encoded-with-no-content-type", null, "orderId=ORD-845120&status=created&total=59.90",
+            "Unexpected character encountered while parsing value: o. Path '', line 0, position 0.")
+    ];
+
     // Fixed so every namespace covers the same edge cases. Everything else gets random counts.
     private static readonly Dictionary<string, (int Active, int DeadLetters)> FixedCounts = new()
     {
-        ["audit.events/archive"] = (480, 0), // more than the default fetch count of 100
+        ["orders.created/analytics"] = (480, 0), // more than the default fetch count of 100
         ["orders.created/fulfillment"] = (64, 3),
         ["payments.failed/retry-processor"] = (0, 37), // dead-letters only
         ["reports.daily/finance-dashboard"] = (0, 0), // a topic without any messages
         ["reports.daily/ops-dashboard"] = (0, 0),
+        // Each malformed body exactly once, so the descriptive message ids stay unique (operations match on id).
+        [$"{MalformedTopic}/examples"] = (MalformedBodies.Length - 4, 4),
         ["image-resize-jobs"] = (0, 0),
         ["webhook-deliveries"] = (12, 64)
     };
@@ -63,12 +83,9 @@ internal static class DemoDataGenerator
         ("HandlerTimeout", "Processing did not finish within the 00:05:00 lock duration.")
     ];
 
-    private static readonly string[] Carriers = ["AusPost", "DHL", "FedEx", "UPS"];
-    private static readonly string[] Cities = ["Amsterdam", "Austin", "Berlin", "Melbourne", "Osaka", "Toronto"];
     private static readonly string[] Currencies = ["AUD", "EUR", "GBP", "USD"];
     private static readonly string[] FirstNames = ["Alex", "Casey", "Jamie", "Jordan", "Morgan", "Riley", "Sam", "Taylor"];
     private static readonly string[] LastNames = ["Chen", "Garcia", "Kowalski", "Nguyen", "Okafor", "Patel", "Silva", "Smith"];
-    private static readonly string[] Warehouses = ["AMS-01", "DAL-03", "MEL-01", "SYD-02"];
 
     private static readonly string[] Products =
     [
@@ -120,10 +137,15 @@ internal static class DemoDataGenerator
         for (int index = 0; index < total; index++)
         {
             DateTimeOffset enqueuedTime = start + step * index + step * random.NextDouble();
-            DemoMessage message = CreateMessage(eventSource, enqueuedTime, random);
+            bool isMalformed = eventSource == MalformedTopic;
+            DemoMessage message = isMalformed
+                ? CreateMalformedMessage(eventSource, MalformedBodies[index], random)
+                : CreateMessage(eventSource, enqueuedTime, random);
             if (index < deadLetters)
             {
-                (string reason, string description) = Pick(random, DeadLetterReasons);
+                (string reason, string description) = isMalformed
+                    ? ("DeserializationFailed", MalformedBodies[index].Error)
+                    : Pick(random, DeadLetterReasons);
                 message = message.WithDeadLetterReason(reason, description);
                 message.DeliveryCount = reason == MaxDeliveryCountExceeded ? 10 : random.Next(1, 4);
                 entity.EnqueueDeadLetter(message, enqueuedTime);
@@ -159,17 +181,15 @@ internal static class DemoDataGenerator
         string eventType = ToPascalCase(eventSource);
         JsonObject payload = CreatePayload(eventSource, occurredAt, random);
 
-        // Mostly well-formed JSON, plus the content types and broken bodies the message viewer has to cope with.
+        // Mostly JSON, plus the other well-formed content types the message viewer has to cope with.
+        // Broken bodies live in MalformedTopic only.
         (string? contentType, string body) = random.NextDouble() switch
         {
-            < 0.03 => ("application/json", Truncate(payload.ToJsonString())),
-            < 0.07 => ("text/plain", $"{eventType} {messageId} forwarded by the legacy adapter."),
-            < 0.15 => ((string?)null, payload.ToJsonString()),
-            < 0.20 => ("application/cloudevents+json; charset=utf-8",
+            < 0.04 => ("text/plain", $"{eventType} {messageId} forwarded by the legacy adapter."),
+            < 0.12 => ((string?)null, payload.ToJsonString()),
+            < 0.17 => ("application/cloudevents+json; charset=utf-8",
                 ToCloudEvent(eventSource, messageId, occurredAt, payload).ToJsonString()),
-            < 0.25 => ("text/xml", ToXmlDocument(eventType, payload)),
-            _ when eventSource.StartsWith("invoices.", StringComparison.Ordinal) =>
-                ("application/xml", ToXmlDocument("Invoice", payload)),
+            < 0.22 => ("text/xml", ToXmlDocument(eventType, payload)),
             _ => ("application/json", payload.ToJsonString())
         };
 
@@ -195,6 +215,19 @@ internal static class DemoDataGenerator
             Properties = properties
         };
     }
+
+    private static DemoMessage CreateMalformedMessage(
+        string eventSource,
+        (string Id, string? ContentType, string Body, string Error) malformed,
+        Random random) => new()
+    {
+        Body = BinaryData.FromString(malformed.Body),
+        MessageId = malformed.Id,
+        CorrelationId = random.NextDouble() < 0.6 ? NewGuid(random).ToString() : null,
+        Subject = ToPascalCase(eventSource),
+        ContentType = malformed.ContentType,
+        Properties = new Dictionary<string, object> { ["Source"] = "partner-gateway" }
+    };
 
     private static JsonObject CreatePayload(string eventSource, DateTimeOffset occurredAt, Random random)
     {
@@ -222,59 +255,13 @@ internal static class DemoDataGenerator
                 ["failureCode"] = action == "failed" ? Pick(random, ["card_declined", "insufficient_funds"]) : null,
                 ["processedAt"] = occurred
             },
-            "customers" => Customer(random, occurred),
-            "inventory" => new JsonObject
-            {
-                ["sku"] = Id(random, "SKU"),
-                ["warehouse"] = Pick(random, Warehouses),
-                ["quantityDelta"] = random.Next(-20, 50),
-                ["quantityOnHand"] = random.Next(0, 400),
-                ["reorderPoint"] = 25,
-                ["adjustedAt"] = occurred
-            },
-            "invoices" => new JsonObject
-            {
-                ["invoiceNumber"] = Id(random, "INV"),
-                ["orderId"] = Id(random, "ORD"),
-                ["currency"] = Pick(random, Currencies),
-                ["lines"] = Lines(random, random.Next(1, 4)),
-                ["taxRate"] = 0.1,
-                ["issuedAt"] = occurred,
-                ["dueDate"] = occurredAt.AddDays(30).ToString("yyyy-MM-dd")
-            },
-            "shipments" => new JsonObject
-            {
-                ["shipmentId"] = Id(random, "SHP"),
-                ["orderId"] = Id(random, "ORD"),
-                ["carrier"] = Pick(random, Carriers),
-                ["trackingNumber"] = $"1Z{random.NextInt64(100_000_000_000, 999_999_999_999)}",
-                ["status"] = Pick(random, ["picked-up", "in-transit", "out-for-delivery", "delivered"]),
-                ["location"] = new JsonObject { ["city"] = Pick(random, Cities) },
-                ["updatedAt"] = occurred
-            },
-            "returns" => new JsonObject
-            {
-                ["returnId"] = Id(random, "RET"),
-                ["orderId"] = Id(random, "ORD"),
-                ["reason"] = Pick(random, ["damaged", "wrong-item", "no-longer-needed"]),
-                ["lines"] = Lines(random, random.Next(1, 3)),
-                ["requestedAt"] = occurred
-            },
-            "notifications" or "email" => new JsonObject
+            "email" => new JsonObject
             {
                 ["notificationId"] = Id(random, "NTF"),
-                ["channel"] = action == "push" ? "push" : "email",
-                ["recipient"] = Customer(random, occurred)["email"]!.DeepClone(),
+                ["channel"] = "email",
+                ["recipient"] = Email(random),
                 ["template"] = Pick(random, ["order-confirmation", "shipping-update", "password-reset"]),
                 ["locale"] = Pick(random, ["en-AU", "en-US", "de-DE", "ja-JP"])
-            },
-            "audit" => new JsonObject
-            {
-                ["actor"] = $"svc-{Pick(random, ["orders", "billing", "admin-portal"])}",
-                ["action"] = Pick(random, ["read", "update", "delete", "export"]),
-                ["resource"] = $"/customers/{Id(random, "CUS")}",
-                ["ipAddress"] = $"10.{random.Next(0, 256)}.{random.Next(0, 256)}.{random.Next(1, 255)}",
-                ["occurredAt"] = occurred
             },
             "image" => new JsonObject
             {
@@ -304,21 +291,8 @@ internal static class DemoDataGenerator
         };
     }
 
-    private static JsonObject Customer(Random random, string occurred)
-    {
-        string firstName = Pick(random, FirstNames);
-        string lastName = Pick(random, LastNames);
-        return new JsonObject
-        {
-            ["customerId"] = Id(random, "CUS"),
-            ["firstName"] = firstName,
-            ["lastName"] = lastName,
-            ["email"] = $"{firstName}.{lastName}{random.Next(1, 100)}@example.com".ToLowerInvariant(),
-            ["marketingOptIn"] = random.Next(2) == 0,
-            ["address"] = new JsonObject { ["city"] = Pick(random, Cities) },
-            ["changedAt"] = occurred
-        };
-    }
+    private static string Email(Random random) =>
+        $"{Pick(random, FirstNames)}.{Pick(random, LastNames)}{random.Next(1, 100)}@example.com".ToLowerInvariant();
 
     private static JsonArray Lines(Random random, int count)
     {
@@ -364,8 +338,6 @@ internal static class DemoDataGenerator
         .Split('.', '-')
         .Where(part => part.Length > 0)
         .Select(part => char.ToUpperInvariant(part[0]) + part[1..]));
-
-    private static string Truncate(string json) => json[..(json.Length * 2 / 3)];
 
     private static string Id(Random random, string prefix) => $"{prefix}-{random.Next(100_000, 1_000_000)}";
 

@@ -46,9 +46,10 @@ or start the app with `--demo` to connect to it automatically:
 dotnet run --project PurpleExplorer/PurpleExplorer.csproj -- --demo
 ```
 
-The `demo` connection opens an in-memory sample namespace with 20 topics, about 60 subscriptions and 5 queues,
+The `demo` connection opens an in-memory sample namespace with 5 topics, 13 subscriptions and 5 queues,
 including messages, dead-letters and a few edge cases (a subscription with more messages than the fetch limit,
-a topic without subscriptions, malformed JSON, XML and plain-text bodies). Every operation works against
+a topic without messages, and a `some.bad.messages` topic whose single `examples` subscription holds only malformed
+JSON, XML and other unparseable bodies). Every operation works against
 this in-memory data, and other connections still go to Azure as usual. With `--demo`, nothing goes to Azure:
 **Connect** accepts any text as a connection string and opens another sample namespace.
 Changes are discarded on exit.
