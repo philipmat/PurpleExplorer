@@ -32,6 +32,12 @@ public partial class AppSettingsWindow : Window
         new(false, "Off")
     ];
 
+    public static IReadOnlyList<KeyValuePair<bool, string>> ConnectionWindowOptions { get; } =
+    [
+        new(false, "The same window"),
+        new(true, "A separate window")
+    ];
+
     public static IReadOnlyList<KeyValuePair<bool, string>> ShowHideOptions { get; } =
     [
         new(true, "Show"),

@@ -1,4 +1,4 @@
-<Application xmlns="https://github.com/avaloniaui"
+﻿<Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PurpleExplorer"
              xmlns:vm="clr-namespace:PurpleExplorer.ViewModels;assembly=PurpleExplorer"
@@ -82,7 +82,7 @@
     <!-- </Application.Resources> -->
 
     <Design.DataContext>
-        <vm:MainWindowViewModel />
+        <vm:AppViewModel />
     </Design.DataContext>
 
     <!-- macOS application menu. Windows/Linux get these items from the main window's menu bar. -->

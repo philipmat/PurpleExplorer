@@ -31,6 +31,12 @@ public class AppSettings : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    ///     When set, a connection made from a window that already shows a namespace opens in a new window instead of
+    ///     being added to that window's tree.
+    /// </summary>
+    public bool OpenConnectionsInSeparateWindows { get; set; }
+
     public int QueueListFetchCount { get; set; } = 100;
     public int QueueMessageFetchCount { get; set; } = 100;
 

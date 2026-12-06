@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
@@ -35,9 +35,14 @@ public class MainWindow : Window
 #endif
         RegisterMenuKeyBindings();
         Opened += MainWindow_Opened;
+        Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
         Closing += (_, _) => _viewModel?.RememberTreeFilter();
+        Closed += (_, _) => WindowHelper.OnMainWindowClosed(this);
         DataContextChanged += MainWindow_DataContextChanged;
     }
+
+    /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
+    public bool PromptForConnectionOnOpen { get; init; } = true;
 
     private void MainWindow_DataContextChanged(object? sender, EventArgs e)
     {
@@ -101,6 +106,8 @@ public class MainWindow : Window
 
     private void MainWindow_Opened(object? sender, EventArgs e)
     {
+        if (!PromptForConnectionOnOpen) return;
+
         var mainWindowViewModel = DataContext as MainWindowViewModel;
         mainWindowViewModel?.ConnectionBtnPopupCommand();
     }
@@ -162,7 +169,7 @@ public class MainWindow : Window
 
         if (grid.SelectedItem == null) return;
 
-        MessageDetailsWindowViewModel viewModal = new()
+        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService)
         {
             CurrentMessage = grid.SelectedItem as Message,
             Subscription = mainWindowViewModel.CurrentSubscription,

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -55,7 +55,8 @@ public class App : Application
 
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new LoggingService(), typeof(ILoggingService));
+        var appViewModel = new AppViewModel(state);
+        Locator.CurrentMutable.RegisterConstant(appViewModel);
         // --demo sends every connection to the in-memory demo; otherwise only the "demo" connection string does.
         bool isDemoMode = ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } &&
                           args.Contains(DemoServiceBus.CommandLineSwitch, StringComparer.OrdinalIgnoreCase);
@@ -81,9 +82,9 @@ public class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var mainWindowViewModel = new MainWindowViewModel();
             // The macOS application menu (App.xaml) binds against the application's DataContext.
-            DataContext = mainWindowViewModel;
+            DataContext = appViewModel;
+            var mainWindowViewModel = new MainWindowViewModel { IsDemoMode = isDemoMode };
             var mainWindow = new MainWindow
             {
                 DataContext = mainWindowViewModel
@@ -91,10 +92,7 @@ public class App : Application
             desktop.MainWindow = mainWindow;
 
             if (isDemoMode)
-            {
-                mainWindow.Title += " (demo mode)";
                 mainWindow.Opened += ConnectToDemoNamespace;
-            }
 
             async void ConnectToDemoNamespace(object? sender, EventArgs e)
             {
