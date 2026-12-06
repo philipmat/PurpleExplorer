@@ -23,12 +23,15 @@
     <!-- </Application.Resources> -->
 
     <Design.DataContext>
-        <vm:AppWindowViewModel />
+        <vm:MainWindowViewModel />
     </Design.DataContext>
 
+    <!-- macOS application menu. Windows/Linux get these items from the main window's menu bar. -->
     <NativeMenu.Menu>
         <NativeMenu>
-            <NativeMenuItem Header="About Purple Explorer" Command="{Binding Path=AboutPageCommand}" />
+            <NativeMenuItem Header="About Purple Explorer" Command="{Binding ShowAbout}" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="Settings…" Command="{Binding ShowSettings}" Gesture="Cmd+OemComma" />
         </NativeMenu>
     </NativeMenu.Menu>
 </Application>

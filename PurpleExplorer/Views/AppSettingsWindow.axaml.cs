@@ -32,5 +32,11 @@ public partial class AppSettingsWindow : Window
         new(false, "Off")
     ];
 
+    public static IReadOnlyList<KeyValuePair<bool, string>> ShowHideOptions { get; } =
+    [
+        new(true, "Show"),
+        new(false, "Hide")
+    ];
+
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 }

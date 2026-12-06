@@ -58,10 +58,15 @@ public class App : Application
         Locator.CurrentMutable.Register(() => new QueueHelper(state.AppSettings), typeof(IQueueHelper));
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var mainWindowViewModel = new MainWindowViewModel();
+            // The macOS application menu (App.xaml) binds against the application's DataContext.
+            DataContext = mainWindowViewModel;
             desktop.MainWindow = new MainWindow
             {
-                DataContext = new MainWindowViewModel()
+                DataContext = mainWindowViewModel
             };
+        }
 
         base.OnFrameworkInitializationCompleted();
     }

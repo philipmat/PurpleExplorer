@@ -8,6 +8,8 @@ using System.Reactive.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
 using DynamicData;
@@ -61,18 +63,26 @@ public class MainWindowViewModel : ViewModelBase
         FilteredQueueServiceBuses = [];
         ConnectedServiceBuses.CollectionChanged += (_, _) => FilterTree();
 
+        // The busy overlay blocks the toolbar, but not the native menu or keyboard shortcuts.
+        IObservable<bool> canExecuteWhenIdle = this.WhenAnyValue(x => x.IsBusy).Select(isBusy => !isBusy);
         IObservable<bool> canExecuteQueueLevelAction = this.WhenAnyValue(
             x => x.CurrentSubscription,
             x => x.CurrentQueue,
-            (subscription, queue) => subscription != null || queue != null
+            x => x.IsBusy,
+            (subscription, queue, isBusy) => (subscription != null || queue != null) && !isBusy
         );
         IObservable<bool> canExecuteTopicAction = this.WhenAnyValue(
             x => x.SelectedTopic,
             x => x.IsBusy,
             (topic, isBusy) => topic != null && !isBusy);
 
+        ConnectCommand = ReactiveCommand.CreateFromTask(ConnectionBtnPopupCommand, canExecuteWhenIdle);
         RefreshCommand = ReactiveCommand.CreateFromTask(
-            Refresh, this.WhenAnyValue(x => x.SelectedServiceBusConnection).Select(connection => connection != null));
+            Refresh, this.WhenAnyValue(
+                x => x.SelectedServiceBusConnection,
+                x => x.IsBusy,
+                (connection, isBusy) => connection != null && !isBusy));
+        ToggleShowDlqOnlyCommand = ReactiveCommand.Create(() => { ShowDlqOnly = !ShowDlqOnly; });
         ToggleQueuesWithMessagesCommand = ReactiveCommand.CreateFromTask(() => ToggleMessageFilter(forQueues: true));
         ToggleTopicsWithMessagesCommand = ReactiveCommand.CreateFromTask(() => ToggleMessageFilter(forQueues: false));
         CreateSubscriptionCommand = ReactiveCommand.CreateFromTask(CreateSubscription, canExecuteTopicAction);
@@ -219,9 +229,12 @@ public class MainWindowViewModel : ViewModelBase
 
     private Version? AppVersion => Assembly.GetExecutingAssembly().GetName().Version;
     public string? AppVersionText { get; set; }
+    public AppSettings AppSettings => _appState.AppSettings;
     public ILoggingService LoggingService { get; }
 
+    public ReactiveCommand<Unit, Unit> ConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleShowDlqOnlyCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleQueuesWithMessagesCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleTopicsWithMessagesCommand { get; }
     public ReactiveCommand<Unit, Unit> CreateSubscriptionCommand { get; }
@@ -1042,6 +1055,7 @@ public class MainWindowViewModel : ViewModelBase
         var previousContentFormat = settings.DefaultMessageContentFormat;
         var previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
         var previousHighlightSyntax = settings.HighlightMessageContentSyntax;
+        var previousShowCommandBar = settings.ShowCommandBar;
         await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         TrimTreeFilterHistory();
         this.RaisePropertyChanged(nameof(TreeFilterHistory));
@@ -1049,7 +1063,8 @@ public class MainWindowViewModel : ViewModelBase
         if (settings.Theme == previousTheme &&
             settings.DefaultMessageContentFormat == previousContentFormat &&
             settings.AutomaticallyFormatMessageContent == previousAutomaticallyFormat &&
-            settings.HighlightMessageContentSyntax == previousHighlightSyntax) return;
+            settings.HighlightMessageContentSyntax == previousHighlightSyntax &&
+            settings.ShowCommandBar == previousShowCommandBar) return;
 
         try
         {
@@ -1059,6 +1074,22 @@ public class MainWindowViewModel : ViewModelBase
         {
             await MessageBoxHelper.ShowError($"Could not save app settings: {ex.Message}");
         }
+    }
+
+    public async Task ShowAbout()
+    {
+        await MessageBoxHelper.ShowMessage(
+            "About Purple Explorer",
+            $"Purple Explorer v{AppVersionText} - cross-platform Azure Service Bus explorer (Windows, macOS, Linux) \n\n" +
+            "Thank you for using Purple Explorer! \n " +
+            "For updated information on the functionalities that Purple Explorer supports, please visit: \n " +
+            "https://github.com/telstrapurple/PurpleExplorer ");
+    }
+
+    public void Exit()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.MainWindow?.Close();
     }
 
     public void ClearAllSelections()
