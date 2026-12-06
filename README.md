@@ -36,7 +36,8 @@ To build and run the project:
    or after building with `dotnet build`,
    run `dotnet run PurpleExplorer/bin/Debug/net10.0/PurpleExplorer.dll`.
 
-For convenience, a `run.sh` shell script and `run.ps1` PowerShell script are also provided.
+For convenience, a `run.sh` shell script and `Run.ps1` PowerShell script are also provided.
+Both accept an optional `demo` argument (e.g. `./run.sh demo`) to start in [demo mode](#demo-mode).
 
 ### Demo mode
 
@@ -45,6 +46,13 @@ or start the app with `--demo` to connect to it automatically:
 
 ```
 dotnet run --project PurpleExplorer/PurpleExplorer.csproj -- --demo
+```
+
+or, using the provided scripts:
+
+```
+./run.sh demo
+./Run.ps1 demo
 ```
 
 The `demo` connection opens an in-memory sample namespace with 5 topics, 13 subscriptions and 5 queues,
