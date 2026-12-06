@@ -115,6 +115,28 @@
                 </Border>
             </StackPanel>
 
+            <!-- Connections -->
+            <StackPanel>
+                <TextBlock Classes="sectionHeader" Text="Connections" />
+                <Border Classes="card">
+                    <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="ConnectionWindowLabel" Text="Open new connections in" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #ConnectionWindowLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.ConnectionWindowOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.OpenConnectionsInSeparateWindows, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <TextBlock Classes="footnote"
+                           Text="The same window lists every namespace in one tree. A separate window opens for each connection after the first; already open windows are not split or merged." />
+            </StackPanel>
+
             <!-- Resource tree -->
             <StackPanel>
                 <TextBlock Classes="sectionHeader" Text="Resource tree" />

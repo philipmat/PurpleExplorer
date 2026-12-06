@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using PurpleExplorer.Helpers;
 
 namespace PurpleExplorer.Views;
 
@@ -61,7 +61,7 @@ internal sealed class SubscriptionDialog : Window
             name.SelectionStart = prefix.Length;
             name.SelectionEnd = prefix.Length + topicName.Length;
         };
-        return dialog.ShowForMainWindow();
+        return dialog.ShowForOwner();
     }
 
     public static Task<string?> ChooseSubscription(string topicName, IReadOnlyList<string> subscriptionNames)
@@ -80,7 +80,7 @@ internal sealed class SubscriptionDialog : Window
         subscriptions.SelectionChanged += (_, _) => dialog.ActionButton.IsEnabled = subscriptions.SelectedItem != null;
         dialog.ActionButton.Click += (_, _) => dialog.Close(subscriptions.SelectedItem);
         dialog.Opened += (_, _) => subscriptions.Focus();
-        return dialog.ShowForMainWindow();
+        return dialog.ShowForOwner();
     }
 
     public static async Task<bool> ConfirmDeletion(string namespaceName, string topicName, string subscriptionName)
@@ -92,12 +92,12 @@ internal sealed class SubscriptionDialog : Window
         dialog.CancelButton.IsDefault = true;
         dialog.Opened += (_, _) => dialog.CancelButton.Focus();
         dialog.ActionButton.Click += (_, _) => dialog.Close(subscriptionName);
-        return await dialog.ShowForMainWindow() != null;
+        return await dialog.ShowForOwner() != null;
     }
 
-    private Task<string?> ShowForMainWindow()
+    private Task<string?> ShowForOwner()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        if (WindowHelper.GetDialogOwner() is { } owner)
             return ShowDialog<string?>(owner);
 
         return Task.FromResult<string?>(null);

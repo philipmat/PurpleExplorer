@@ -1,7 +1,5 @@
 ﻿using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
 using MsBox.Avalonia.Dto;
@@ -25,7 +23,7 @@ public static class MessageBoxHelper
 
     public static async Task<bool?> ConfirmClearingTreeFilters()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        if (WindowHelper.GetDialogOwner() is not { } owner)
             return null;
 
         const string clearFilters = "Clear existing filters";
@@ -66,8 +64,8 @@ public static class MessageBoxHelper
                 WindowStartupLocation = WindowStartupLocation.CenterOwner
             });
 
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            return await box.ShowWindowDialogAsync(desktop.MainWindow!);
+        if (WindowHelper.GetDialogOwner() is { } owner)
+            return await box.ShowWindowDialogAsync(owner);
 
         return ButtonResult.None;
     }

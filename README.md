@@ -71,6 +71,7 @@ Since forking from the original project, the following significant updates have 
     * most details can be copied from windows (message body, DLQ reason, etc)
     * light/dark/system theme
     * native menubar
+    * optional window per connection, titled with the namespace name (Settings → Connections)
 * Improved connection management and user experience (taller connection box, alerts for existing connections, etc.).
 * Re-queues selected messages (or all if none selected)
 * Can show messages headers (application properties) and add headers to new messages

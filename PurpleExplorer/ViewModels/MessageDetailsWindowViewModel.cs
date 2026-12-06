@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Controls;
@@ -28,7 +28,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         ILoggingService? loggingService = null,
         IQueueHelper? queueHelper = null)
     {
-        _loggingService = loggingService ?? Locator.Current.GetService<ILoggingService>()!;
+        _loggingService = loggingService ?? new LoggingService();
         _topicHelper = topicHelper ?? Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = queueHelper ?? Locator.Current.GetService<IQueueHelper>()!;
         var settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();

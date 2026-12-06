@@ -8,8 +8,6 @@ using System.Reactive.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Azure.Messaging.ServiceBus;
 using Azure.Messaging.ServiceBus.Administration;
 using DynamicData;
@@ -26,6 +24,8 @@ namespace PurpleExplorer.ViewModels;
 
 public class MainWindowViewModel : ViewModelBase
 {
+    private const string DefaultTitle = "PurpleExplorer - cross-platform Azure Service Bus explorer";
+
     private readonly IAppState _appState;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
@@ -50,7 +50,8 @@ public class MainWindowViewModel : ViewModelBase
 
     public MainWindowViewModel()
     {
-        LoggingService = Locator.Current.GetService<ILoggingService>()!;
+        // Each window keeps its own log, so it only shows activity for the namespaces in that window.
+        LoggingService = new LoggingService();
         _topicHelper = Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = Locator.Current.GetService<IQueueHelper>()!;
         _appState = Locator.Current.GetService<IAppState>()!;
@@ -61,7 +62,11 @@ public class MainWindowViewModel : ViewModelBase
         ConnectedServiceBuses = [];
         FilteredTopicServiceBuses = [];
         FilteredQueueServiceBuses = [];
-        ConnectedServiceBuses.CollectionChanged += (_, _) => FilterTree();
+        ConnectedServiceBuses.CollectionChanged += (_, _) =>
+        {
+            FilterTree();
+            this.RaisePropertyChanged(nameof(Title));
+        };
 
         // The busy overlay blocks the toolbar, but not the native menu or keyboard shortcuts.
         IObservable<bool> canExecuteWhenIdle = this.WhenAnyValue(x => x.IsBusy).Select(isBusy => !isBusy);
@@ -107,6 +112,23 @@ public class MainWindowViewModel : ViewModelBase
     private ObservableCollection<ServiceBusResource> ConnectedServiceBuses { get; }
     public ObservableCollection<ServiceBusResource> FilteredTopicServiceBuses { get; }
     public ObservableCollection<ServiceBusResource> FilteredQueueServiceBuses { get; }
+
+    /// <summary>The names of the namespaces in this window, or the app name while nothing is connected.</summary>
+    public string Title
+    {
+        get
+        {
+            string title = ConnectedServiceBuses.Count > 0
+                ? string.Join(", ", ConnectedServiceBuses.Select(resource => resource.Name))
+                : DefaultTitle;
+            return IsDemoMode ? $"{title} (demo mode)" : title;
+        }
+    }
+
+    /// <summary>Set when the app runs with <c>--demo</c>; carried over to windows opened from this one.</summary>
+    public bool IsDemoMode { get; init; }
+
+    public bool HasConnections => ConnectedServiceBuses.Count > 0;
 
     public bool IsBusy
     {
@@ -229,6 +251,7 @@ public class MainWindowViewModel : ViewModelBase
     public string? AppVersionText { get; set; }
     public AppSettings AppSettings => _appState.AppSettings;
     public ILoggingService LoggingService { get; }
+    private AppViewModel AppViewModel => Locator.Current.GetService<AppViewModel>() ?? new AppViewModel(_appState);
 
     public ReactiveCommand<Unit, Unit> ConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshCommand { get; }
@@ -264,18 +287,39 @@ public class MainWindowViewModel : ViewModelBase
             UseManagedIdentity = returnedViewModel.UseManagedIdentity
         };
 
-        if (ConnectedServiceBuses.Any(x =>
-                x.ConnectionString?.ConnectionString == connectionString.ConnectionString &&
-                x.ConnectionString.UseManagedIdentity == connectionString.UseManagedIdentity))
+        if (WindowHelper.MainWindowViewModels.FirstOrDefault(viewModel => viewModel.IsConnectedTo(connectionString))
+            is { } existing)
         {
-            await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.");
+            if (existing == this)
+            {
+                await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.");
+                return;
+            }
+
+            WindowHelper.FindWindow(existing)?.Activate();
+            existing.LoggingService.Log("This connection is already open in this window.");
             return;
         }
 
-        await Connect(connectionString);
+        if (!_appState.AppSettings.OpenConnectionsInSeparateWindows || !HasConnections)
+        {
+            await Connect(connectionString);
+            return;
+        }
+
+        var windowViewModel = new MainWindowViewModel { IsDemoMode = IsDemoMode };
+        MainWindow window = WindowHelper.OpenMainWindow(windowViewModel, promptForConnection: false);
+        if (!await windowViewModel.Connect(connectionString)) window.Close();
     }
 
-    public async Task Connect(ServiceBusConnectionString connectionString)
+    public bool IsConnectedTo(ServiceBusConnectionString connectionString) =>
+        ConnectedServiceBuses.Any(x =>
+            x.ConnectionString is { } existing &&
+            existing.ConnectionString == connectionString.ConnectionString &&
+            existing.UseManagedIdentity == connectionString.UseManagedIdentity);
+
+    /// <returns>Whether the namespace was added to this window.</returns>
+    public async Task<bool> Connect(ServiceBusConnectionString connectionString)
     {
         try
         {
@@ -297,6 +341,7 @@ public class MainWindowViewModel : ViewModelBase
             serviceBusResource.AddTopics(topics.ToArray());
             ConnectedServiceBuses.Add(serviceBusResource);
             LoggingService.Log("Connected to Service Bus: " + namespaceInfo.Name);
+            return true;
         }
         catch (ArgumentException)
         {
@@ -319,6 +364,8 @@ public class MainWindowViewModel : ViewModelBase
             IsBusy = false;
             RefreshTabHeaders();
         }
+
+        return false;
     }
 
     /**/
@@ -1047,56 +1094,22 @@ public class MainWindowViewModel : ViewModelBase
         history.Remove(SearchText);
         history.Insert(0, SearchText);
         TrimTreeFilterHistory();
-        this.RaisePropertyChanged(nameof(TreeFilterHistory));
+        // The history is shared, so every window's recent-filter menu has to be rebuilt.
+        foreach (MainWindowViewModel viewModel in WindowHelper.MainWindowViewModels.Append(this).Distinct())
+            viewModel.RaisePropertyChanged(nameof(TreeFilterHistory));
     }
 
-    public async Task ShowSettings()
+    public void OnTreeFilterHistoryLimitChanged()
     {
-        var settings = _appState.AppSettings;
-        var previousTheme = settings.Theme;
-        var previousContentFormat = settings.DefaultMessageContentFormat;
-        var previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
-        var previousHighlightSyntax = settings.HighlightMessageContentSyntax;
-        var previousShowCommandBar = settings.ShowCommandBar;
-        await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         TrimTreeFilterHistory();
         this.RaisePropertyChanged(nameof(TreeFilterHistory));
-
-        if (settings.Theme == previousTheme &&
-            settings.DefaultMessageContentFormat == previousContentFormat &&
-            settings.AutomaticallyFormatMessageContent == previousAutomaticallyFormat &&
-            settings.HighlightMessageContentSyntax == previousHighlightSyntax &&
-            settings.ShowCommandBar == previousShowCommandBar) return;
-
-        try
-        {
-            await Locator.Current.GetService<ISuspensionDriver>()!.SaveState(_appState);
-        }
-        catch (Exception ex)
-        {
-            await MessageBoxHelper.ShowError($"Could not save app settings: {ex.Message}");
-        }
     }
 
-    public async Task ShowAbout()
-    {
-        await MessageBoxHelper.ShowMessage(
-            "About Purple Explorer",
-            $"""
-                     Purple Explorer v{AppVersionText} - cross-platform Azure Service Bus explorer (Windows, macOS, Linux)
+    public Task ShowSettings() => AppViewModel.ShowSettings();
 
-                     Thank you for using Purple Explorer!
+    public Task ShowAbout() => AppViewModel.ShowAbout();
 
-                     For updated information on the functionalities that Purple Explorer supports, please visit:
-                     https://github.com/philipmat/PurpleExplorer
-                     """);
-    }
-
-    public void Exit()
-    {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow?.Close();
-    }
+    public void Exit() => AppViewModel.Exit();
 
     public void ClearAllSelections()
     {
