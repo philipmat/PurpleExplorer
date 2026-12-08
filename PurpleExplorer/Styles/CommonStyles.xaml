@@ -1,6 +1,35 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:i="clr-namespace:PurpleExplorer.Controls">
+        xmlns:i="clr-namespace:PurpleExplorer.Controls"
+        xmlns:h="clr-namespace:PurpleExplorer.Helpers">
+    <Styles.Resources>
+        <!-- Replaces Fluent's Copy-only SelectableTextBlockContextFlyout to add Select All. -->
+        <MenuFlyout x:Key="SelectableTextBlockCopySelectAllFlyout" Placement="Bottom">
+            <MenuItem Header="Copy"
+                      Command="{Binding $parent[SelectableTextBlock].Copy}"
+                      IsEnabled="{Binding $parent[SelectableTextBlock].CanCopy}"
+                      InputGesture="{x:Static TextBox.CopyGesture}" />
+            <MenuItem Header="Select All"
+                      Command="{Binding $parent[SelectableTextBlock].SelectAll}"
+                      InputGesture="{x:Static h:PlatformGestures.SelectAll}" />
+        </MenuFlyout>
+    </Styles.Resources>
+
+    <!--
+        Fluent sets ContextFlyout in a nested `^[IsEnabled=True]` theme style. Theme styles with a trigger outrank plain
+        app styles, so this selector needs a trigger of its own to win.
+    -->
+    <Style Selector="SelectableTextBlock[IsEnabled=True]">
+        <Setter Property="ContextFlyout" Value="{StaticResource SelectableTextBlockCopySelectAllFlyout}" />
+    </Style>
+    <!--
+        Cursor is inherited through the logical tree, so flyouts opened from text controls (SelectableTextBlock, TextBox)
+        would otherwise show the owner's I-beam over their menu items.
+    -->
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
     <Style Selector=":is(Button).topButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Margin" Value="1,0" />
