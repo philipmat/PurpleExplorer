@@ -31,7 +31,7 @@ public static class MessageBoxHelper
             {
                 ContentTitle = "Apply message filter",
                 ContentMessage = "Clear the existing filters or keep them applied? " +
-                                 "Tree search and Show DLQ are shared by both trees.",
+                                 "Tree search and Show Dead-letters are shared by both trees.",
                 ButtonDefinitions =
                 [
                     new ButtonDefinition { Name = clearFilters },

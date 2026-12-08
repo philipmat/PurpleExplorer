@@ -62,7 +62,7 @@
                     <NativeMenuItem Header="Refresh" Command="{Binding RefreshCommand}"
                                     Gesture="{OnPlatform F5, macOS=Cmd+R}" />
                     <NativeMenuItemSeparator />
-                    <NativeMenuItem Header="Show DLQ" ToggleType="CheckBox"
+                    <NativeMenuItem Header="Show Topics/Queues with Dead-letters" ToggleType="CheckBox"
                                     Command="{Binding ToggleShowDlqOnlyCommand}"
                                     IsChecked="{Binding ShowDlqOnly, Mode=OneWay}" />
                     <NativeMenuItem Header="Show Queues with Messages" ToggleType="CheckBox"
@@ -176,7 +176,7 @@
                                 <i:Icon Value="fa-arrows-rotate" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Show DLQ" ToggleType="CheckBox"
+                        <MenuItem Header="Show Topics/Queues with Dead-letters" ToggleType="CheckBox"
                                   IsChecked="{Binding ShowDlqOnly, Mode=TwoWay}" />
                         <MenuItem Header="Show Queues with Messages"
                                   Command="{Binding ToggleQueuesWithMessagesCommand}">
