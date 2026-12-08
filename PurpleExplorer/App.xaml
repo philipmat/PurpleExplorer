@@ -40,33 +40,32 @@
                                        ListLow="#14FAF9F5"
                                        ListMedium="#26FAF9F5" />
                 <!--
-                    Warm ivory palette (modelled on the Claude Desktop light theme) replacing Fluent's pure white
-                    and black. Accent is left unset so the system accent color still applies.
-                    Window: #FAF9F5, menus and flyouts: #FFFFFF, inputs: translucent white, text: #141413.
+                    Neutral light palette (no warm tint). Window, menus, flyouts and DataGrid headers all share #FFFFFF
+                    so every surface matches; text: #191919. Accent is left unset so the system accent color applies.
                 -->
                 <ColorPaletteResources x:Key="Light"
-                                       RegionColor="#FFFAF9F5"
+                                       RegionColor="#FFFFFFFF"
                                        AltHigh="#FFFFFFFF"
                                        AltMediumHigh="#CCFFFFFF"
                                        AltMedium="#99FFFFFF"
                                        AltMediumLow="#99FFFFFF"
                                        AltLow="#33FFFFFF"
-                                       BaseHigh="#FF141413"
-                                       BaseMediumHigh="#CC141413"
-                                       BaseMedium="#99141413"
-                                       BaseMediumLow="#66141413"
-                                       BaseLow="#26141413"
-                                       ChromeLow="#FFF0EEE6"
-                                       ChromeMedium="#FFEAE8E0"
+                                       BaseHigh="#FF191919"
+                                       BaseMediumHigh="#CC191919"
+                                       BaseMedium="#99191919"
+                                       BaseMediumLow="#66191919"
+                                       BaseLow="#26191919"
+                                       ChromeLow="#FFF5F5F5"
+                                       ChromeMedium="#FFEDEDED"
                                        ChromeMediumLow="#FFFFFFFF"
-                                       ChromeHigh="#FFD1CFC5"
-                                       ChromeGray="#FF87867F"
-                                       ChromeAltLow="#FF1F1E1D"
-                                       ChromeDisabledHigh="#FFD1CFC5"
-                                       ChromeDisabledLow="#FF87867F"
+                                       ChromeHigh="#FFD4D4D4"
+                                       ChromeGray="#FF8A8A8A"
+                                       ChromeAltLow="#FF191919"
+                                       ChromeDisabledHigh="#FFD4D4D4"
+                                       ChromeDisabledLow="#FF8A8A8A"
                                        ChromeWhite="#FFFFFFFF"
-                                       ListLow="#0F141413"
-                                       ListMedium="#1F141413" />
+                                       ListLow="#0F191919"
+                                       ListMedium="#1F191919" />
             </FluentTheme.Palettes>
         </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
