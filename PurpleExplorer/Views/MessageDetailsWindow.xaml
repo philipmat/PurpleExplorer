@@ -80,7 +80,11 @@
         </DockPanel>
 
         <ScrollViewer>
-            <StackPanel Orientation="Vertical">
+            <!--
+                Fluent's auto-hiding scrollbar is drawn over the content and widens on hover; the right margin keeps that
+                strip clear so it never covers the right-aligned copy buttons. The left margin matches it for balance.
+            -->
+            <StackPanel Orientation="Vertical" Margin="16,0">
                 <Border BorderBrush="LightGray" BorderThickness="1,1,1,0" Margin="0,5">
                     <Grid MinHeight="600" VerticalAlignment="Top" ShowGridLines="False">
                         <Grid.RowDefinitions>
@@ -130,15 +134,33 @@
                                 VerticalAlignment="Bottom" IsVisible="{Binding CurrentMessage.IsDlq}" />
 
                         <TextBlock Text="MessageId" Classes="left" Grid.Row="0" Grid.Column="0" />
-                        <SelectableTextBlock Name="MessageId" Grid.Row="0" Grid.Column="2"
-                                             Text="{Binding CurrentMessage.MessageId}" Classes="right" />
+                        <DockPanel Grid.Row="0" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.MessageId}" />
+                            <SelectableTextBlock Name="MessageId"
+                                                 Text="{Binding CurrentMessage.MessageId}" Classes="right" />
+                        </DockPanel>
 
                         <TextBlock Text="Content Type" Classes="left" Grid.Row="1" Grid.Column="0" />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding CurrentMessage.ContentType}"
-                                   Classes="right" />
+                        <DockPanel Grid.Row="1" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.ContentType}" />
+                            <TextBlock Text="{Binding CurrentMessage.ContentType}"
+                                       Classes="right" />
+                        </DockPanel>
 
                         <TextBlock x:Name="ContentLabel" Text="Content" Grid.Row="2" Classes="left" Grid.Column="0" />
                         <DockPanel Grid.Row="2" Grid.Column="2">
+                            <!--
+                                Docked first so it spans the cell's right edge like the other rows' copy buttons.
+                                Visibility toggles sit on wrappers: CopyButton binds its own IsVisible to Text.
+                            -->
+                            <Panel DockPanel.Dock="Right" VerticalAlignment="Top">
+                                <Panel IsVisible="{Binding !IsEditingContent}">
+                                    <i:CopyButton Text="{Binding DisplayContent}" ToolTip.Tip="Copy content" />
+                                </Panel>
+                                <Panel IsVisible="{Binding IsEditingContent}">
+                                    <i:CopyButton Text="{Binding EditedContent}" ToolTip.Tip="Copy edited content" />
+                                </Panel>
+                            </Panel>
                             <StackPanel DockPanel.Dock="Top" Margin="5,5,5,0" Spacing="5">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
                                     <Button Content="{Binding ContentFormatAction}"
@@ -169,35 +191,55 @@
                         </DockPanel>
 
                         <TextBlock Grid.Row="3" Grid.Column="0" Classes="left" Text="Sequence Number" />
-                        <SelectableTextBlock Grid.Row="3" Grid.Column="2" Classes="right"
-                                             Text="{Binding CurrentMessage.SequenceNumber}" />
+                        <DockPanel Grid.Row="3" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.SequenceNumber}" />
+                            <SelectableTextBlock Classes="right"
+                                                 Text="{Binding CurrentMessage.SequenceNumber}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="4" Grid.Column="0" Classes="left" Text="Size" />
-                        <TextBlock Grid.Row="4" Grid.Column="2" Classes="right" Text="{Binding CurrentMessage.Size}" />
+                        <DockPanel Grid.Row="4" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.Size}" />
+                            <TextBlock Classes="right" Text="{Binding CurrentMessage.Size}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="5" Grid.Column="0" Classes="left" Text="Delivery Count" />
-                        <TextBlock Grid.Row="5" Grid.Column="2" Classes="right"
-                                   Text="{Binding CurrentMessage.DeliveryCount}" />
+                        <DockPanel Grid.Row="5" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.DeliveryCount}" />
+                            <TextBlock Classes="right"
+                                       Text="{Binding CurrentMessage.DeliveryCount}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="6" Grid.Column="0" Classes="left" Text="Correlation Id" />
-                        <SelectableTextBlock Grid.Row="6" Grid.Column="2" Classes="right"
-                                             Text="{Binding CurrentMessage.CorrelationId}" />
+                        <DockPanel Grid.Row="6" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.CorrelationId}" />
+                            <SelectableTextBlock Classes="right"
+                                                 Text="{Binding CurrentMessage.CorrelationId}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="7" Grid.Column="0" Classes="left" Text="Time To Live" />
-                        <TextBlock Grid.Row="7" Grid.Column="2" Classes="right"
-                                   Text="{Binding CurrentMessage.TimeToLive}" />
+                        <DockPanel Grid.Row="7" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.TimeToLive}" />
+                            <TextBlock Classes="right"
+                                       Text="{Binding CurrentMessage.TimeToLive}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="8" Grid.Column="0" Classes="left" Text="Enqueued Time (UTC)" />
-                        <SelectableTextBlock Grid.Row="8" Grid.Column="2" Classes="right"
-                                             Text="{Binding CurrentMessage.EnqueueTimeUtc}" />
+                        <DockPanel Grid.Row="8" Grid.Column="2">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.EnqueueTimeUtc}" />
+                            <SelectableTextBlock Classes="right"
+                                                 Text="{Binding CurrentMessage.EnqueueTimeUtc}" />
+                        </DockPanel>
 
                         <TextBlock Grid.Row="9" Grid.Column="0" Classes="left" Text="DLQ Reason"
                                    IsVisible="{Binding CurrentMessage.IsDlq}"
                                    VerticalAlignment="Top" />
-                        <SelectableTextBlock Grid.Row="9" Grid.Column="2" Classes="right"
-                                             IsVisible="{Binding CurrentMessage.IsDlq}"
-                                             Text="{Binding CurrentMessage.DeadLetterReason}"
-                                             TextWrapping="Wrap" Height="NaN" MinHeight="20" />
+                        <DockPanel Grid.Row="9" Grid.Column="2" IsVisible="{Binding CurrentMessage.IsDlq}">
+                            <i:CopyButton DockPanel.Dock="Right" Text="{Binding CurrentMessage.DeadLetterReason}" />
+                            <SelectableTextBlock Classes="right"
+                                                 Text="{Binding CurrentMessage.DeadLetterReason}"
+                                                 TextWrapping="Wrap" Height="NaN" MinHeight="20" />
+                        </DockPanel>
                     </Grid>
                 </Border>
                 <TextBlock Text="Application Properties" FontWeight="Bold" Margin="5,10,0,5" />
@@ -208,7 +250,18 @@
                           HorizontalAlignment="Stretch">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Key" Binding="{Binding Key}" Width="150" />
-                        <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" />
+                        <DataGridTemplateColumn Header="Value" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <i:CopyButton DockPanel.Dock="Right" VerticalAlignment="Center"
+                                                      Text="{Binding Value}" />
+                                        <TextBlock Text="{Binding Value}" Margin="12,0,0,0"
+                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
             </StackPanel>

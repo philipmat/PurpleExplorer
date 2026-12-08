@@ -30,6 +30,32 @@
         <Setter Property="Cursor" Value="Arrow" />
     </Style>
 
+    <!--
+        CopyButton reports Button as its StyleKey (to reuse Button's theme), and both type and `:is()` selectors match on
+        StyleKey, so CopyButton is styled through the `copyButton` class it adds to itself.
+    -->
+    <Style Selector="Button.copyButton">
+        <Setter Property="IsVisible"
+                Value="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Margin" Value="2,1" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Fluent paints the template's presenter on hover/press; keep it transparent and signal hover via opacity. -->
+    <Style Selector="Button.copyButton /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.copyButton:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.copyButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.copyButton:pointerover">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
     <Style Selector=":is(Button).topButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Margin" Value="1,0" />
