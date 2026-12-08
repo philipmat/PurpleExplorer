@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -35,6 +35,17 @@ public class MainWindow : Window
 
     /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
     public bool PromptForConnectionOnOpen { get; init; } = true;
+
+    private async void ExportMessages_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await ExportSelectedMessages();
+
+    private async void ExportNativeMessages_Click(object? sender, EventArgs e) => await ExportSelectedMessages();
+
+    private async Task ExportSelectedMessages()
+    {
+        var tabs = this.FindControl<TabControl>("MessageTabs")!;
+        var grid = this.FindControl<DataGrid>(tabs.SelectedIndex == 1 ? "DlqMessagesGrid" : "ActiveMessagesGrid")!;
+        await MessageExportHelper.Export(this, grid.SelectedItems?.OfType<Message>().ToArray() ?? []);
+    }
 
     private void MainWindow_DataContextChanged(object? sender, EventArgs e)
     {

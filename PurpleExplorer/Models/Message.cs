@@ -4,6 +4,7 @@ public class Message
 {
     public Message(ServiceBusReceivedMessage azureMessage, bool isDlq)
     {
+        ReceivedMessage = azureMessage;
         Content = azureMessage.Body != null ? azureMessage.Body.ToString() : string.Empty;
         MessageId = azureMessage.MessageId;
         CorrelationId = azureMessage.CorrelationId;
@@ -20,6 +21,8 @@ public class Message
             ? property.ToString()
             : string.Empty) ?? string.Empty;
     }
+
+    internal ServiceBusReceivedMessage ReceivedMessage { get; }
 
     public string MessageId { get; set; }
     public string ContentType { get; set; }

@@ -42,6 +42,7 @@
                 <NativeMenu>
                     <NativeMenuItem Header="New Message…" Command="{Binding AddMessageCommand}"
                                     Gesture="{OnPlatform Ctrl+N, macOS=Cmd+N}" />
+                    <NativeMenuItem Header="Export selected messages…" Click="ExportNativeMessages_Click" />
                     <NativeMenuItemSeparator />
                     <NativeMenuItem Header="Purge Messages…" Command="{Binding PurgeMessagesCommand}"
                                     CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}" />
@@ -123,6 +124,7 @@
                                 <i:Icon Value="fa-envelope" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Header="Export selected messages…" Click="ExportMessages_Click" />
                         <MenuItem Header="Purge Messages" Command="{Binding PurgeMessagesCommand}"
                                   CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}">
                             <MenuItem.Icon>
@@ -340,7 +342,7 @@
 
                 <GridSplitter Grid.Column="1" ResizeBehavior="PreviousAndNext" VerticalAlignment="Stretch" Width="4" />
 
-                <TabControl Grid.Column="2">
+                <TabControl Grid.Column="2" Name="MessageTabs">
                     <TabItem Header="{Binding MessagesTabHeader}" VerticalContentAlignment="Center">
                         <DataGrid Name="ActiveMessagesGrid" ItemsSource="{Binding Messages}"
                                   SelectionMode="Extended" Tapped="MessagesGrid_Tapped"

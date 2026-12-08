@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -45,16 +45,16 @@
             <Button Name="MinusButton" Classes="topButton" IsEnabled="{Binding !!CurrentMessage}"
                     Command="{Binding DeleteMessageCommand}"
                     CommandParameter="{Binding #messageDetailsWindow}">
-                <StackPanel Orientation="Horizontal">
-                    <!-- <DrawingPresenter Drawing="{DynamicResource Material.Delete}" /> -->
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <i:Icon Value="fa-trash" />
                     <TextBlock VerticalAlignment="Center">Delete message</TextBlock>
                 </StackPanel>
             </Button>
             <Button Command="{Binding DeadLetterMessageCommand}"
                     IsVisible="{Binding !CurrentMessage.IsDlq}"
                     Classes="topButton">
-                <StackPanel Orientation="Horizontal">
-                    <!-- <DrawingPresenter Drawing="{DynamicResource Material.EmailSend}" /> -->
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <i:Icon Value="fa-envelope" />
                     <TextBlock VerticalAlignment="Center">Send to dead-letter</TextBlock>
                 </StackPanel>
             </Button>
@@ -62,9 +62,15 @@
                     CommandParameter="{Binding #messageDetailsWindow}"
                     IsVisible="{Binding !!CurrentMessage.IsDlq}"
                     Classes="topButton">
-                <StackPanel Orientation="Horizontal">
-                    <!-- <DrawingPresenter Drawing="{DynamicResource Material.EmailSend}" /> -->
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <i:Icon Value="fa-shuffle" />
                     <TextBlock VerticalAlignment="Center" Text="{Binding ResubmitAction}" />
+                </StackPanel>
+            </Button>
+            <Button Click="ExportMessage_Click" IsEnabled="{Binding !!CurrentMessage}" Classes="topButton">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <i:Icon Value="fa-download" />
+                    <TextBlock VerticalAlignment="Center">Export message…</TextBlock>
                 </StackPanel>
             </Button>
             <Button Command="{Binding CloseWindowCommand}"
@@ -163,15 +169,27 @@
                             </Panel>
                             <StackPanel DockPanel.Dock="Top" Margin="5,5,5,0" Spacing="5">
                                 <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <Button Content="{Binding ContentFormatAction}"
-                                            Command="{Binding ToggleContentFormatCommand}"
-                                            IsVisible="{Binding ShowFormatToggle}" />
-                                    <Button Content="Edit content"
-                                            Command="{Binding EditContentCommand}"
-                                            IsVisible="{Binding CanEditContent}" />
-                                    <Button Content="Discard edits"
-                                            Command="{Binding CancelEditContentCommand}"
-                                            IsVisible="{Binding IsEditingContent}" />
+                                    <Button Command="{Binding ToggleContentFormatCommand}"
+                                            IsVisible="{Binding ShowFormatToggle}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <i:Icon Value="fa-code" />
+                                            <TextBlock Text="{Binding ContentFormatAction}" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Command="{Binding EditContentCommand}"
+                                            IsVisible="{Binding CanEditContent}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <i:Icon Value="fa-pen" />
+                                            <TextBlock Text="Edit content" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Command="{Binding CancelEditContentCommand}"
+                                            IsVisible="{Binding IsEditingContent}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <i:Icon Value="fa-xmark" />
+                                            <TextBlock Text="Discard edits" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                                 <TextBlock Text="{Binding ContentFormatError}" TextWrapping="Wrap"
                                            AutomationProperties.LiveSetting="Polite"
