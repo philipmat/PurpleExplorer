@@ -1,8 +1,4 @@
-﻿using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
-using MsBox.Avalonia;
+﻿using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
@@ -25,27 +21,28 @@ public static class MessageBoxHelper
 
     public static async Task<bool?> ConfirmClearingTreeFilters()
     {
-        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        if (WindowHelper.GetDialogOwner() is not { } owner)
             return null;
 
         const string clearFilters = "Clear existing filters";
         const string keepFilters = "Keep existing filters";
-        IMsBox<string> box = MessageBoxManager.GetMessageBoxCustom(new MessageBoxCustomParams
-        {
-            ContentTitle = "Apply message filter",
-            ContentMessage = "Clear the existing filters or keep them applied? " +
-                             "Tree search and Show DLQ are shared by both trees.",
-            ButtonDefinitions =
-            [
-                new ButtonDefinition { Name = clearFilters },
-                new ButtonDefinition { Name = keepFilters, IsDefault = true },
-                new ButtonDefinition { Name = "Cancel", IsCancel = true }
-            ],
-            Icon = Icon.Info,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        });
+        IMsBox<string> box = MessageBoxManager.GetMessageBoxCustom(
+            new MessageBoxCustomParams
+            {
+                ContentTitle = "Apply message filter",
+                ContentMessage = "Clear the existing filters or keep them applied? " +
+                                 "Tree search and Show Dead-letters are shared by both trees.",
+                ButtonDefinitions =
+                [
+                    new ButtonDefinition { Name = clearFilters },
+                    new ButtonDefinition { Name = keepFilters, IsDefault = true },
+                    new ButtonDefinition { Name = "Cancel", IsCancel = true }
+                ],
+                Icon = Icon.Info,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            });
 
-        return (await box.ShowWindowDialogAsync(owner)) switch
+        return await box.ShowWindowDialogAsync(owner) switch
         {
             clearFilters => true,
             keepFilters => false,
@@ -66,8 +63,8 @@ public static class MessageBoxHelper
                 WindowStartupLocation = WindowStartupLocation.CenterOwner
             });
 
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            return await box.ShowWindowDialogAsync(desktop.MainWindow!);
+        if (WindowHelper.GetDialogOwner() is { } owner)
+            return await box.ShowWindowDialogAsync(owner);
 
         return ButtonResult.None;
     }

@@ -1,17 +1,11 @@
-using System;
-using System.Linq;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Markup.Xaml;
-using Avalonia.ReactiveUI;
+﻿using Avalonia.Controls.ApplicationLifetimes;
+using System.ComponentModel;
+using System.Reactive;
+using System.Reactive.Linq;
 using Avalonia.Styling;
-using PurpleExplorer.Helpers;
 using PurpleExplorer.Helpers.Demo;
-using PurpleExplorer.Models;
 using PurpleExplorer.Services;
-using PurpleExplorer.ViewModels;
 using PurpleExplorer.Views;
-using ReactiveUI;
 using Splat;
 
 namespace PurpleExplorer;
@@ -42,20 +36,30 @@ public class App : Application
         RxApp.SuspensionHost.CreateNewAppState = () => new AppState();
         RxApp.SuspensionHost.SetupDefaultSuspendResume(suspensionDriver);
         suspension.OnFrameworkInitializationCompleted();
-        AppState state = RxApp.SuspensionHost.GetAppState<AppState>();
-        state.AppSettings.WhenAnyValue(settings => settings.Theme).Subscribe(theme =>
-        {
-            RequestedThemeVariant = theme switch
+        var state = RxApp.SuspensionHost.GetAppState<AppState>();
+        state.AppSettings.WhenAnyValue(settings => settings.Theme)
+            .Subscribe(theme =>
             {
-                ThemePreference.Dark => ThemeVariant.Dark,
-                ThemePreference.Light => ThemeVariant.Light,
-                _ => ThemeVariant.Default
-            };
-        });
+                RequestedThemeVariant = theme switch
+                {
+                    ThemePreference.Dark => ThemeVariant.Dark,
+                    ThemePreference.Light => ThemeVariant.Light,
+                    _ => ThemeVariant.Default
+                };
+            });
 
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));
-        Locator.CurrentMutable.RegisterLazySingleton(() => new LoggingService(), typeof(ILoggingService));
+        // Persist every settings change; throttled so continuous changes (e.g. dragging the topic list splitter)
+        // result in one write.
+        Observable.FromEventPattern<PropertyChangedEventHandler, PropertyChangedEventArgs>(
+                handler => state.AppSettings.PropertyChanged += handler,
+                handler => state.AppSettings.PropertyChanged -= handler)
+            .Throttle(TimeSpan.FromMilliseconds(500))
+            .SelectMany(_ => suspensionDriver.SaveState(state).Catch(Observable.Return(Unit.Default)))
+            .Subscribe();
+        var appViewModel = new AppViewModel(state);
+        Locator.CurrentMutable.RegisterConstant(appViewModel);
         // --demo sends every connection to the in-memory demo; otherwise only the "demo" connection string does.
         bool isDemoMode = ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } &&
                           args.Contains(DemoServiceBus.CommandLineSwitch, StringComparer.OrdinalIgnoreCase);
@@ -63,46 +67,56 @@ public class App : Application
         if (isDemoMode)
         {
             Locator.CurrentMutable.Register(
-                () => new DemoTopicHelper(demoServiceBus, state.AppSettings), typeof(ITopicHelper));
+                () => new DemoTopicHelper(demoServiceBus, state.AppSettings),
+                typeof(ITopicHelper));
             Locator.CurrentMutable.Register(
-                () => new DemoQueueHelper(demoServiceBus, state.AppSettings), typeof(IQueueHelper));
+                () => new DemoQueueHelper(demoServiceBus, state.AppSettings),
+                typeof(IQueueHelper));
         }
         else
         {
             Locator.CurrentMutable.Register(
                 () => new DemoAwareTopicHelper(
-                    new TopicHelper(state.AppSettings), new DemoTopicHelper(demoServiceBus, state.AppSettings)),
+                    new TopicHelper(state.AppSettings),
+                    new DemoTopicHelper(demoServiceBus, state.AppSettings)),
                 typeof(ITopicHelper));
             Locator.CurrentMutable.Register(
                 () => new DemoAwareQueueHelper(
-                    new QueueHelper(state.AppSettings), new DemoQueueHelper(demoServiceBus, state.AppSettings)),
+                    new QueueHelper(state.AppSettings),
+                    new DemoQueueHelper(demoServiceBus, state.AppSettings)),
                 typeof(IQueueHelper));
         }
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var mainWindowViewModel = new MainWindowViewModel();
             // The macOS application menu (App.xaml) binds against the application's DataContext.
-            DataContext = mainWindowViewModel;
+            DataContext = appViewModel;
+            ServiceBusConnectionString? startupConnection = null;
+            if (isDemoMode)
+                startupConnection = new ServiceBusConnectionString { ConnectionString = DemoServiceBus.DefaultConnectionString };
+            else if (state.AppSettings.StartupConnection == StartupConnectionPreference.ConnectToOnlySavedConnection &&
+                     state.SavedConnectionStrings is [var savedConnection] &&
+                     !string.IsNullOrWhiteSpace(savedConnection?.ConnectionString))
+                startupConnection = savedConnection;
+
+            var mainWindowViewModel = new MainWindowViewModel { IsDemoMode = isDemoMode };
             var mainWindow = new MainWindow
             {
-                DataContext = mainWindowViewModel
+                DataContext = mainWindowViewModel,
+                PromptForConnectionOnOpen = startupConnection == null
             };
             desktop.MainWindow = mainWindow;
+            mainWindow.Opened += ConnectOnOpen;
 
-            if (isDemoMode)
+            async void ConnectOnOpen(object? sender, EventArgs e)
             {
-                mainWindow.Title += " (demo mode)";
-                mainWindow.Opened += ConnectToDemoNamespace;
-            }
+                mainWindow.Opened -= ConnectOnOpen;
+                if (startupConnection == null) return;
 
-            async void ConnectToDemoNamespace(object? sender, EventArgs e)
-            {
-                mainWindow.Opened -= ConnectToDemoNamespace;
-                mainWindowViewModel.LoggingService.Log(
-                    "Demo mode: showing in-memory sample data. No Service Bus connection is made, and demo changes are discarded on exit.");
-                await mainWindowViewModel.Connect(
-                    new ServiceBusConnectionString { ConnectionString = DemoServiceBus.DefaultConnectionString });
+                if (isDemoMode)
+                    mainWindowViewModel.LoggingService.Log(
+                        "Demo mode: showing in-memory sample data. No Service Bus connection is made, and demo changes are discarded on exit.");
+                await mainWindowViewModel.Connect(startupConnection);
             }
         }
 

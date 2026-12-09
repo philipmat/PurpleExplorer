@@ -1,12 +1,8 @@
-using System;
-using System.IO;
-using System.Linq;
 using System.Net.Http.Headers;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
-using PurpleExplorer.Models;
 
 namespace PurpleExplorer.Helpers;
 
@@ -74,33 +70,38 @@ public static class MessageContentFormatter
 
     private static string FormatJson(string content)
     {
-        using var document = JsonDocument.Parse(content);
+        using JsonDocument document = JsonDocument.Parse(content);
         return JsonSerializer.Serialize(document.RootElement, _indentedJson);
     }
 
     private static string FormatXml(string content)
     {
         using var input = new StringReader(content);
-        using var reader = XmlReader.Create(input, new XmlReaderSettings
-        {
-            DtdProcessing = DtdProcessing.Prohibit,
-            XmlResolver = null
-        });
-        var document = XDocument.Load(reader);
+        using var reader = XmlReader.Create(
+            input,
+            new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null
+            });
+        XDocument document = XDocument.Load(reader);
 
         // Indenting mixed content can introduce spaces that become part of the text.
-        if (document.Descendants().Any(element =>
+        if (document.Descendants()
+            .Any(element =>
                 (string?)element.Attribute(XNamespace.Xml + "space") == "preserve" ||
                 (element.Nodes().OfType<XText>().Any() && element.Nodes().Any(node => node is not XText))))
             return content;
 
         using var output = new StringWriter();
-        using (var writer = XmlWriter.Create(output, new XmlWriterSettings
-               {
-                   Indent = true,
-                   NewLineHandling = NewLineHandling.Entitize,
-                   OmitXmlDeclaration = true
-               }))
+        using (var writer = XmlWriter.Create(
+                   output,
+                   new XmlWriterSettings
+                   {
+                       Indent = true,
+                       NewLineHandling = NewLineHandling.Entitize,
+                       OmitXmlDeclaration = true
+                   }))
         {
             document.Save(writer);
         }

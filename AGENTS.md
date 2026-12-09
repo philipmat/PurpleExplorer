@@ -50,6 +50,7 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
   implement `ITopicHelper`/`IQueueHelper` over `DemoServiceBus`, and the `DemoAware*Helper` classes that route the
   `demo` connection to them; keep all four in step when the helper interfaces change.
 - **Building:** `dotnet build`.
+- **Settings:** Prefer enumerated settings with explicit choices over boolean settings.
 - **Formatting:** Follow the existing C# coding style (standard .NET conventions).
     - **Order of class members**: The order of class members should follow a logical sequence, starting with fields (constants, then readonly, then instance),
       then constructors, followed by properties, and finally methods.  

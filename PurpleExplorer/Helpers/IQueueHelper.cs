@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using PurpleExplorer.Models;
-using Message = PurpleExplorer.Models.Message;
+﻿using Message = PurpleExplorer.Models.Message;
 using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
 
 namespace PurpleExplorer.Helpers;
@@ -23,13 +19,20 @@ public interface IQueueHelper
         Message message,
         bool isDlq);
 
-    Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message);
+    /// <param name="body">Replacement payload; null resubmits the original body unchanged.</param>
+    Task ResubmitDlqMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        Message message,
+        string? body = null);
     Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq);
+
     Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string queue,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged);
+
     Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue);
 }

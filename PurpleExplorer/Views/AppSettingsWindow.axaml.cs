@@ -1,10 +1,3 @@
-using System;
-using System.Collections.Generic;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
-using PurpleExplorer.Models;
-
 namespace PurpleExplorer.Views;
 
 public partial class AppSettingsWindow : Window
@@ -26,10 +19,34 @@ public partial class AppSettingsWindow : Window
         new(MessageContentFormat.None, "None")
     ];
 
+    public static IReadOnlyList<KeyValuePair<MessageContentFontPreference, string>> MessageContentFontOptions { get; } =
+    [
+        new(MessageContentFontPreference.FixedWidth, "Fixed width"),
+        new(MessageContentFontPreference.Proportional, "Proportional")
+    ];
+
     public static IReadOnlyList<KeyValuePair<bool, string>> OnOffOptions { get; } =
     [
         new(true, "On"),
         new(false, "Off")
+    ];
+
+    public static IReadOnlyList<KeyValuePair<bool, string>> ConnectionDisplayOptions { get; } =
+    [
+        new(false, "Full strings"),
+        new(true, "Masked strings")
+    ];
+
+    public static IReadOnlyList<KeyValuePair<bool, string>> ConnectionWindowOptions { get; } =
+    [
+        new(false, "The same window"),
+        new(true, "A separate window")
+    ];
+
+    public static IReadOnlyList<KeyValuePair<StartupConnectionPreference, string>> StartupConnectionOptions { get; } =
+    [
+        new(StartupConnectionPreference.Prompt, "Show Connect dialog"),
+        new(StartupConnectionPreference.ConnectToOnlySavedConnection, "Auto-connect if single connection")
     ];
 
     public static IReadOnlyList<KeyValuePair<bool, string>> ShowHideOptions { get; } =

@@ -1,12 +1,7 @@
-﻿using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Input;
+﻿using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
+using System.Reactive.Linq;
+using Splat;
 
 namespace PurpleExplorer.Views;
 
@@ -49,12 +44,15 @@ public class ConnectionStringWindow : Window
                 "Duplicate connection string",
                 "This connection string is already saved.");
         else
+        {
             dataContext.SavedConnectionStrings.Add(
                 new ServiceBusConnectionString
                 {
                     ConnectionString = dataContext.ConnectionString,
                     UseManagedIdentity = dataContext.UseManagedIdentity
                 });
+            await SaveAppState();
+        }
     }
 
     private void ConnectionStringListBoxSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -68,12 +66,28 @@ public class ConnectionStringWindow : Window
         }
     }
 
-    public void DeleteConnectionStringButtonClick(object sender, RoutedEventArgs e)
+    public async void DeleteConnectionStringButtonClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not ConnectionStringWindowViewModel dataContext) return;
 
-        ListBox? listBox = this.FindControl<ListBox>("SavedConnectionStringListBox");
+        var listBox = this.FindControl<ListBox>("SavedConnectionStringListBox");
         if (listBox?.SelectedItem is not ServiceBusConnectionString connectionString) return;
         dataContext.SavedConnectionStrings.Remove(connectionString);
+        await SaveAppState();
+    }
+
+    private static async Task SaveAppState()
+    {
+        try
+        {
+            var appState = Locator.Current.GetService<IAppState>();
+            var driver = Locator.Current.GetService<ISuspensionDriver>();
+            if (appState is null || driver is null) return;
+            await driver.SaveState(appState);
+        }
+        catch (Exception ex)
+        {
+            await MessageBoxHelper.ShowError($"Could not save connection strings: {ex.Message}");
+        }
     }
 }

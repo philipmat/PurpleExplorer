@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Azure.Messaging.ServiceBus;
 using Message = PurpleExplorer.Models.Message;
 
 namespace PurpleExplorer.Helpers.Demo;
@@ -50,8 +46,10 @@ public sealed record DemoMessage
     ///     Mirrors <c>new ServiceBusMessage(ServiceBusReceivedMessage)</c> when a DLQ message is sent again:
     ///     the copy is a new message without the broker-set dead-letter properties.
     /// </summary>
-    public DemoMessage ToResubmittedMessage() => this with
+    /// <param name="body">Replacement payload; null keeps the original body.</param>
+    public DemoMessage ToResubmittedMessage(string? body = null) => this with
     {
+        Body = body is null ? Body : BinaryData.FromString(body),
         DeliveryCount = 0,
         Properties = Properties
             .Where(property => property.Key is not (DeadLetterReasonProperty or DeadLetterErrorDescriptionProperty))
@@ -61,8 +59,8 @@ public sealed record DemoMessage
     public Message ToMessage(bool isDlq)
     {
         ServiceBusReceivedMessage receivedMessage = ServiceBusModelFactory.ServiceBusReceivedMessage(
-            body: Body,
-            messageId: MessageId,
+            Body,
+            MessageId,
             correlationId: CorrelationId,
             subject: Subject,
             contentType: ContentType,

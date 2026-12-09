@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using Azure.Messaging.ServiceBus;
-
 namespace PurpleExplorer.Helpers.Demo;
 
 public sealed class DemoNamespace(string name, DateTimeOffset createdTime)
@@ -28,11 +24,9 @@ public sealed class DemoNamespace(string name, DateTimeOffset createdTime)
     {
         DemoTopic topic = GetTopic(topicName);
         if (!topic.Subscriptions.TryAdd(subscriptionName, new DemoEntity(subscriptionName, 1)))
-        {
             throw new ServiceBusException(
                 $"Subscription '{topicName}/{subscriptionName}' already exists.",
                 ServiceBusFailureReason.MessagingEntityAlreadyExists);
-        }
     }
 
     public void DeleteSubscription(string topicName, string subscriptionName)

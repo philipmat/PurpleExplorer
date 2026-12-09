@@ -1,12 +1,6 @@
-using System;
-using System.Threading.Tasks;
-using System.Windows.Input;
-using Avalonia.Controls;
+﻿using System.Windows.Input;
 using MsBox.Avalonia.Enums;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
 using PurpleExplorer.Services;
-using ReactiveUI;
 using Splat;
 
 namespace PurpleExplorer.ViewModels;
@@ -17,30 +11,37 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private readonly Message? _currentMessage;
     private readonly MessageContentFormat _defaultContentFormat;
     private readonly bool _highlightContentSyntax;
+    private readonly bool _useFixedWidthContentFont;
     private readonly ILoggingService _loggingService;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
     private string? _contentFormatError;
+    private string? _editedContent;
+    private string? _editSeedContent;
     private string? _formattedContent;
+    private bool _isEditingContent;
 
     public MessageDetailsWindowViewModel(
         ITopicHelper? topicHelper = null,
         ILoggingService? loggingService = null,
         IQueueHelper? queueHelper = null)
     {
-        _loggingService = loggingService ?? Locator.Current.GetService<ILoggingService>()!;
+        _loggingService = loggingService ?? new LoggingService();
         _topicHelper = topicHelper ?? Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = queueHelper ?? Locator.Current.GetService<IQueueHelper>()!;
-        var settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();
+        AppSettings settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();
         _defaultContentFormat = settings.DefaultMessageContentFormat;
         _automaticallyFormatContent = settings.AutomaticallyFormatMessageContent;
         _highlightContentSyntax = settings.HighlightMessageContentSyntax;
+        _useFixedWidthContentFont = settings.MessageContentFont == MessageContentFontPreference.FixedWidth;
 
         DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeleteMessage);
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
         ResubmitMessageCommand = ReactiveCommand.CreateFromTask<Window>(ResubmitMessage);
         DeadLetterMessageCommand = ReactiveCommand.CreateFromTask(DeadLetterMessage);
         ToggleContentFormatCommand = ReactiveCommand.Create(ToggleContentFormat);
+        EditContentCommand = ReactiveCommand.Create(EditContent);
+        CancelEditContentCommand = ReactiveCommand.Create(CancelEditContent);
     }
 
     public required ServiceBusSubscription? Subscription { get; init; }
@@ -51,6 +52,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     public ICommand ResubmitMessageCommand { get; }
     public ICommand DeadLetterMessageCommand { get; }
     public ICommand ToggleContentFormatCommand { get; }
+    public ICommand EditContentCommand { get; }
+    public ICommand CancelEditContentCommand { get; }
 
     public required Message? CurrentMessage
     {
@@ -66,9 +69,32 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     public bool MessageDeleted { get; private set; }
 
     public MessageContentFormat? ContentSyntax => _highlightContentSyntax ? ContentFormat : null;
+    public bool UseFixedWidthContentFont => _useFixedWidthContentFont;
     public bool CanFormatContent => ContentFormat.HasValue;
     public string? DisplayContent => _formattedContent ?? CurrentMessage?.Content;
     public string ContentFormatAction => _formattedContent is null ? $"Format as {ContentFormatName}" : "Show Original";
+
+    public bool IsEditingContent
+    {
+        get => _isEditingContent;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isEditingContent, value);
+            this.RaisePropertyChanged(nameof(CanEditContent));
+            this.RaisePropertyChanged(nameof(ShowFormatToggle));
+            this.RaisePropertyChanged(nameof(ResubmitAction));
+        }
+    }
+
+    public string? EditedContent
+    {
+        get => _editedContent;
+        set => this.RaiseAndSetIfChanged(ref _editedContent, value);
+    }
+
+    public bool CanEditContent => CurrentMessage is { IsDlq: true } && !IsEditingContent;
+    public bool ShowFormatToggle => CanFormatContent && !IsEditingContent;
+    public string ResubmitAction => IsEditingContent ? "Resubmit edited message" : "Resubmit back to topic";
 
     public string? ContentFormatError
     {
@@ -103,6 +129,21 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
         this.RaisePropertyChanged(nameof(DisplayContent));
         this.RaisePropertyChanged(nameof(ContentFormatAction));
+    }
+
+    private void EditContent()
+    {
+        // Seed with what is on screen, so a formatted payload can be edited in its readable form.
+        _editSeedContent = DisplayContent ?? string.Empty;
+        EditedContent = _editSeedContent;
+        IsEditingContent = true;
+    }
+
+    private void CancelEditContent()
+    {
+        IsEditingContent = false;
+        EditedContent = null;
+        _editSeedContent = null;
     }
 
     private async Task DeleteMessage(Window window)
@@ -169,7 +210,11 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
                 if (connectionString != null)
                 {
-                    await _queueHelper.DeleteMessage(connectionString, Queue.Name, CurrentMessage, CurrentMessage.IsDlq);
+                    await _queueHelper.DeleteMessage(
+                        connectionString,
+                        Queue.Name,
+                        CurrentMessage,
+                        CurrentMessage.IsDlq);
 
                     if (!CurrentMessage.IsDlq)
                         Queue.RemoveMessage(CurrentMessage.SequenceNumber);
@@ -178,7 +223,9 @@ public class MessageDetailsWindowViewModel : ViewModelBase
                 }
             }
             else
+            {
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            }
 
             _loggingService.Log($"Message deleted, MessageId: {CurrentMessage.MessageId}");
             MessageDeleted = true;
@@ -201,7 +248,21 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     {
         if (CurrentMessage is null) return;
         if (MessageConnectionString is not { } connectionString) return;
-        _loggingService.Log($"Resending DLQ message: {CurrentMessage!.MessageId}");
+
+        // An untouched edit (including one only reformatted for display) keeps the original body bytes.
+        string? body = IsEditingContent && EditedContent != _editSeedContent ? EditedContent ?? string.Empty : null;
+        if (body != null)
+        {
+            ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
+                "Resubmitting edited message",
+                $"The message {CurrentMessage.MessageId} will be resubmitted with the edited content and removed from the dead-letter queue. " +
+                "The original content will not be kept. Continue?");
+            if (buttonResult != ButtonResult.Yes) return;
+        }
+
+        _loggingService.Log(body is null
+            ? $"Resending DLQ message: {CurrentMessage.MessageId}"
+            : $"Resending DLQ message with edited content: {CurrentMessage.MessageId}");
 
         try
         {
@@ -210,10 +271,11 @@ public class MessageDetailsWindowViewModel : ViewModelBase
                     connectionString,
                     Subscription.Topic.Name,
                     Subscription.Name,
-                    CurrentMessage);
+                    CurrentMessage,
+                    body);
 
             else if (Queue != null)
-                await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage);
+                await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage, body);
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 

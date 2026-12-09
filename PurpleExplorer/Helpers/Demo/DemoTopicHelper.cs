@@ -1,10 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Azure.Messaging.ServiceBus;
-using Azure.Messaging.ServiceBus.Administration;
-using PurpleExplorer.Models;
 using Message = PurpleExplorer.Models.Message;
 using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
 
@@ -14,69 +7,87 @@ namespace PurpleExplorer.Helpers.Demo;
 public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings) : ITopicHelper
 {
     public Task<NamespaceProperties> GetNamespaceInfo(ServiceBusConnectionString connectionString) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace => ServiceBusModelFactory.NamespaceProperties(
-            name: demoNamespace.Name,
-            createdTime: demoNamespace.CreatedTime,
-            modifiedTime: demoNamespace.CreatedTime,
-            messagingSku: MessagingSku.Standard,
-            messagingUnits: 0,
-            alias: string.Empty));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace => ServiceBusModelFactory.NamespaceProperties(
+                demoNamespace.Name,
+                demoNamespace.CreatedTime,
+                demoNamespace.CreatedTime,
+                MessagingSku.Standard,
+                0,
+                string.Empty));
 
     public Task<IList<ServiceBusTopic>> GetTopicsAndSubscriptions(ServiceBusConnectionString connectionString) =>
-        serviceBus.ExecuteAsync<IList<ServiceBusTopic>>(connectionString, demoNamespace => demoNamespace.Topics.Values
-            .Take(appSettings.TopicListFetchCount)
-            .Select(topic => ToTopic(topic, retrieveSubscriptions: true))
-            .ToList());
+        serviceBus.ExecuteAsync<IList<ServiceBusTopic>>(
+            connectionString,
+            demoNamespace => demoNamespace.Topics.Values
+                .Take(appSettings.TopicListFetchCount)
+                .Select(topic => ToTopic(topic, true))
+                .ToList());
 
     public Task<ServiceBusTopic> GetTopic(
         ServiceBusConnectionString connectionString,
         string topicPath,
         bool retrieveSubscriptions) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            ToTopic(demoNamespace.GetTopic(topicPath), retrieveSubscriptions));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                ToTopic(demoNamespace.GetTopic(topicPath), retrieveSubscriptions));
 
     public Task<ServiceBusSubscription> GetSubscription(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionName) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            ToSubscription(topicPath, demoNamespace.GetSubscription(topicPath, subscriptionName)));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                ToSubscription(topicPath, demoNamespace.GetSubscription(topicPath, subscriptionName)));
 
     public Task CreateSubscription(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionName) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.CreateSubscription(topicPath, subscriptionName));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.CreateSubscription(topicPath, subscriptionName));
 
     public Task DeleteSubscription(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionName) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.DeleteSubscription(topicPath, subscriptionName));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.DeleteSubscription(topicPath, subscriptionName));
 
     public Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string topic,
         string subscription) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetSubscription(topic, subscription).Peek(isDlq: true, appSettings.TopicMessageFetchCount));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetSubscription(topic, subscription).Peek(true, appSettings.TopicMessageFetchCount));
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
         string subscriptionName) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace => demoNamespace
-            .GetSubscription(topicName, subscriptionName)
-            .Peek(isDlq: false, appSettings.TopicMessageFetchCount));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace => demoNamespace
+                .GetSubscription(topicName, subscriptionName)
+                .Peek(false, appSettings.TopicMessageFetchCount));
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content) =>
         SendMessage(connectionString, topicPath, new AzureMessage(content));
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, AzureMessage message) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.Send(topicPath, DemoMessage.FromAzureMessage(message)));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.Send(topicPath, DemoMessage.FromAzureMessage(message)));
 
     public Task DeleteMessage(
         ServiceBusConnectionString connectionString,
@@ -84,8 +95,10 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         string subscriptionPath,
         Message message,
         bool isDlq) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetSubscription(topicPath, subscriptionPath).Remove(isDlq, message.SequenceNumber));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetSubscription(topicPath, subscriptionPath).Remove(isDlq, message.SequenceNumber));
 
     public Task<long> PurgeMessages(
         ServiceBusConnectionString connectionString,
@@ -120,57 +133,66 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-        {
-            IList<DemoMessage> messages = demoNamespace.GetSubscription(topicPath, subscriptionPath).TakeAllDeadLetters();
-            foreach (DemoMessage message in messages)
-                demoNamespace.Send(topicPath, message.ToResubmittedMessage());
-            return (long)messages.Count;
-        }, DemoServiceBus.BulkLatencyMilliseconds);
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+            {
+                IList<DemoMessage> messages =
+                    demoNamespace.GetSubscription(topicPath, subscriptionPath).TakeAllDeadLetters();
+                foreach (DemoMessage message in messages)
+                    demoNamespace.Send(topicPath, message.ToResubmittedMessage());
+                return (long)messages.Count;
+            },
+            DemoServiceBus.BulkLatencyMilliseconds);
 
     public Task ResubmitDlqMessage(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-        {
-            DemoMessage deadLetter = demoNamespace.GetSubscription(topicPath, subscriptionPath)
-                .TakeDeadLetter(message.SequenceNumber);
-            demoNamespace.Send(topicPath, deadLetter.ToResubmittedMessage());
-        });
+        Message message,
+        string? body = null) =>
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+            {
+                DemoMessage deadLetter = demoNamespace.GetSubscription(topicPath, subscriptionPath)
+                    .TakeDeadLetter(message.SequenceNumber);
+                demoNamespace.Send(topicPath, deadLetter.ToResubmittedMessage(body));
+            });
 
     public Task DeadLetterMessage(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
         Message message) =>
-        serviceBus.ExecuteAsync(connectionString, demoNamespace =>
-            demoNamespace.GetSubscription(topicPath, subscriptionPath).DeadLetter(message.MessageId));
+        serviceBus.ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+                demoNamespace.GetSubscription(topicPath, subscriptionPath).DeadLetter(message.MessageId));
 
     private static ServiceBusTopic ToTopic(DemoTopic topic, bool retrieveSubscriptions)
     {
         var result = new ServiceBusTopic { Name = topic.Name };
         if (retrieveSubscriptions)
-        {
-            result.AddSubscriptions(topic.Subscriptions.Values
-                .Select(subscription => ToSubscription(topic.Name, subscription))
-                .ToArray());
-        }
+            result.AddSubscriptions(
+                topic.Subscriptions.Values
+                    .Select(subscription => ToSubscription(topic.Name, subscription))
+                    .ToArray());
 
         return result;
     }
 
     private static ServiceBusSubscription ToSubscription(string topicName, DemoEntity subscription) =>
-        new(ServiceBusModelFactory.SubscriptionRuntimeProperties(
-            topicName: topicName,
-            subscriptionName: subscription.Name,
-            activeMessageCount: subscription.ActiveMessageCount,
-            deadLetterMessageCount: subscription.DeadLetterMessageCount,
-            transferDeadLetterMessageCount: 0,
-            transferMessageCount: 0,
-            totalMessageCount: subscription.ActiveMessageCount + subscription.DeadLetterMessageCount,
-            createdAt: subscription.CreatedAt,
-            updatedAt: subscription.CreatedAt,
-            accessedAt: DateTimeOffset.UtcNow));
+        new(
+            ServiceBusModelFactory.SubscriptionRuntimeProperties(
+                topicName,
+                subscription.Name,
+                subscription.ActiveMessageCount,
+                subscription.DeadLetterMessageCount,
+                0,
+                0,
+                subscription.ActiveMessageCount + subscription.DeadLetterMessageCount,
+                subscription.CreatedAt,
+                subscription.CreatedAt,
+                DateTimeOffset.UtcNow));
 }

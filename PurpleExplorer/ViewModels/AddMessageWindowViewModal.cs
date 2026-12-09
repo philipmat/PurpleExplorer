@@ -1,10 +1,4 @@
-using System;
-using System.Collections.ObjectModel;
 using System.Reactive.Linq;
-using System.Threading.Tasks;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
-using ReactiveUI;
 using Splat;
 
 namespace PurpleExplorer.ViewModels;
@@ -45,11 +39,11 @@ public class AddMessageWindowViewModal : DialogViewModelBase
     {
         if (string.IsNullOrWhiteSpace(Message) || string.IsNullOrWhiteSpace(Title)) return;
 
-        SavedMessage newMessage = new SavedMessage
+        var newMessage = new SavedMessage
         {
             Message = Message,
             Title = Title,
-            ApplicationProperties = [..ApplicationProperties]
+            ApplicationProperties = [.. ApplicationProperties]
         };
         SavedMessages.Add(newMessage);
 

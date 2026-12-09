@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using System.Threading;
-using System.Threading.Tasks;
-using PurpleExplorer.Models;
 
 namespace PurpleExplorer.Helpers.Demo;
 
@@ -45,14 +40,19 @@ public sealed partial class DemoServiceBus
         ServiceBusConnectionString connectionString,
         Action<DemoNamespace> operation,
         int latencyMilliseconds = DefaultLatencyMilliseconds) =>
-        ExecuteAsync(connectionString, demoNamespace =>
-        {
-            operation(demoNamespace);
-            return true;
-        }, latencyMilliseconds);
+        ExecuteAsync(
+            connectionString,
+            demoNamespace =>
+            {
+                operation(demoNamespace);
+                return true;
+            },
+            latencyMilliseconds);
 
     public static bool IsDemoConnectionString(ServiceBusConnectionString connectionString) => string.Equals(
-        connectionString.ConnectionString?.Trim(), DefaultConnectionString, StringComparison.OrdinalIgnoreCase);
+        connectionString.ConnectionString?.Trim(),
+        DefaultConnectionString,
+        StringComparison.OrdinalIgnoreCase);
 
     private DemoNamespace GetNamespace(ServiceBusConnectionString connectionString)
     {

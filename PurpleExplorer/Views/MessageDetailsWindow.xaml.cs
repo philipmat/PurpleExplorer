@@ -1,7 +1,3 @@
-﻿using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
-
 namespace PurpleExplorer.Views;
 
 public class MessageDetailsWindow : Window
@@ -19,6 +15,12 @@ public class MessageDetailsWindow : Window
             // firstField?.Focus();
         };
         */
+    }
+
+    private async void ExportMessage_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is MessageDetailsWindowViewModel { CurrentMessage: { } message })
+            await MessageExportHelper.Export(this, [message]);
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

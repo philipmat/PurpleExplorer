@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace PurpleExplorer.Helpers.Demo;
 
 public sealed class DemoTopic(string name)

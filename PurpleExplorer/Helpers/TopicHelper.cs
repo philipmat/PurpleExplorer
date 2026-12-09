@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Azure;
-using Azure.Messaging.ServiceBus;
-using Azure.Messaging.ServiceBus.Administration;
-using PurpleExplorer.Models;
+﻿using Azure;
 using Message = PurpleExplorer.Models.Message;
 using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
 
@@ -160,7 +153,9 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 return;
             }
         }
-        throw new InvalidOperationException("The selected message could not be found. Refresh the messages and try again.");
+
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     public async Task<long> PurgeMessages(
@@ -205,7 +200,11 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
         path = isDlq ? $"{path}/$DeadLetterQueue" : path;
         return PurgeSelectedMessages(
-            connectionString, path, appSettings.TopicMessageFetchCount, sequenceNumbers, onMessagePurged);
+            connectionString,
+            path,
+            appSettings.TopicMessageFetchCount,
+            sequenceNumbers,
+            onMessagePurged);
     }
 
     public async Task<long> TransferDlqMessages(
@@ -244,7 +243,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message)
+        Message message,
+        string? body = null)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}/$DeadLetterQueue";
 
@@ -264,7 +264,9 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
             if (foundMessage == null) continue;
 
+            // The copy keeps all application properties except the broker-set DeadLetterReason and DeadLetterErrorDescription.
             var clonedMessage = new AzureMessage(foundMessage);
+            if (body != null) clonedMessage.Body = BinaryData.FromString(body);
             var sent = false;
             try
             {
@@ -282,7 +284,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             return;
         }
 
-        throw new InvalidOperationException("The selected message could not be found. Refresh the messages and try again.");
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     public async Task DeadLetterMessage(
@@ -378,5 +381,4 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
 
         return subscriptions;
     }
-
 }

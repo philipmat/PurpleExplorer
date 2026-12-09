@@ -36,7 +36,8 @@ To build and run the project:
    or after building with `dotnet build`,
    run `dotnet run PurpleExplorer/bin/Debug/net10.0/PurpleExplorer.dll`.
 
-For convenience, a `run.sh` shell script and `run.ps1` PowerShell script are also provided.
+For convenience, a `run.sh` shell script and `Run.ps1` PowerShell script are also provided.
+Both accept an optional `demo` argument (e.g. `./run.sh demo`) to start in [demo mode](#demo-mode).
 
 ### Demo mode
 
@@ -45,6 +46,13 @@ or start the app with `--demo` to connect to it automatically:
 
 ```
 dotnet run --project PurpleExplorer/PurpleExplorer.csproj -- --demo
+```
+
+or, using the provided scripts:
+
+```
+./run.sh demo
+./Run.ps1 demo
 ```
 
 The `demo` connection opens an in-memory sample namespace with 5 topics, 13 subscriptions and 5 queues,
@@ -71,10 +79,16 @@ Since forking from the original project, the following significant updates have 
     * most details can be copied from windows (message body, DLQ reason, etc)
     * light/dark/system theme
     * native menubar
-* Improved connection management and user experience (taller connection box, alerts for existing connections, etc.).
+    * optional window per connection, titled with the namespace name (Settings → Connections)
+* A lot more options for the app with sensible defaults
+* Improved connection management and user experience
+  * taller connection box, alerts for existing connections;
+  * option to mask the connection string
+  * option to automatically load if only one connection string is saved;
 * Re-queues selected messages (or all if none selected)
 * Can show messages headers (application properties) and add headers to new messages
 * Ability to create and delete topic subscriptions
+* Message export: individual and batch
 * Implemented comprehensive nullability fixes and code quality improvements
 * DX (editorconfig, better naming).
 * Added key bindings and buttons for closing windows.

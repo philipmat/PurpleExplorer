@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Azure.Messaging.ServiceBus.Administration;
-using PurpleExplorer.Models;
 using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
 
 namespace PurpleExplorer.Helpers.Demo;
@@ -83,8 +78,14 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
         Action<long> onMessagePurged) =>
-        For(connectionString).PurgeSelectedMessages(
-            connectionString, topicPath, subscriptionPath, isDlq, sequenceNumbers, onMessagePurged);
+        For(connectionString)
+            .PurgeSelectedMessages(
+                connectionString,
+                topicPath,
+                subscriptionPath,
+                isDlq,
+                sequenceNumbers,
+                onMessagePurged);
 
     public Task<long> TransferDlqMessages(
         ServiceBusConnectionString connectionString,
@@ -96,8 +97,9 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message) =>
-        For(connectionString).ResubmitDlqMessage(connectionString, topicPath, subscriptionPath, message);
+        Message message,
+        string? body = null) =>
+        For(connectionString).ResubmitDlqMessage(connectionString, topicPath, subscriptionPath, message, body);
 
     public Task DeadLetterMessage(
         ServiceBusConnectionString connectionString,

@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Message = PurpleExplorer.Models.Message;
 
 namespace PurpleExplorer.Helpers.Demo;
@@ -20,7 +17,9 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
     public long ActiveMessageCount => _activeMessages.Count;
     public long DeadLetterMessageCount => _deadLetterMessages.Count;
-    public long SizeInBytes => _activeMessages.Concat(_deadLetterMessages).Sum(message => message.Body.ToMemory().Length);
+
+    public long SizeInBytes
+        => _activeMessages.Concat(_deadLetterMessages).Sum(message => message.Body.ToMemory().Length);
 
     public void Enqueue(DemoMessage message, DateTimeOffset? enqueuedTime = null) =>
         _activeMessages.Add(Stamp(message, enqueuedTime));
@@ -42,7 +41,7 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
         var remaining = new HashSet<long>(sequenceNumbers);
         var removed = new List<long>();
         List<DemoMessage> messages = Messages(isDlq);
-        for (int index = 0; index < messages.Count && remaining.Count > 0;)
+        for (var index = 0; index < messages.Count && remaining.Count > 0;)
         {
             DemoMessage message = messages[index];
             if (remaining.Remove(message.SequenceNumber))
@@ -82,7 +81,7 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
 
     public IList<DemoMessage> TakeAllDeadLetters()
     {
-        var messages = _deadLetterMessages.ToList();
+        List<DemoMessage> messages = _deadLetterMessages.ToList();
         _deadLetterMessages.Clear();
         return messages;
     }
@@ -102,7 +101,7 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
     {
         int index = messages.FindIndex(match);
         int scannedCount = index < 0 ? messages.Count : index;
-        for (int scanned = 0; scanned < scannedCount; scanned++)
+        for (var scanned = 0; scanned < scannedCount; scanned++)
             messages[scanned].DeliveryCount++;
 
         if (index < 0) return null;

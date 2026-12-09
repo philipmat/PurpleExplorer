@@ -15,9 +15,9 @@ dotnet_diagnostic.CA2254.severity = error
 
 ## constant fields should be PascalCase
 dotnet_naming_rule.constant_fields_should_be_pascal_case.severity = suggestion
-dotnet_naming_rule.constant_fields_should_be_pascal_case.symbols  = constant_fields
-dotnet_naming_rule.constant_fields_should_be_pascal_case.style    = pascal_case_style
-dotnet_naming_symbols.constant_fields.applicable_kinds   = field
+dotnet_naming_rule.constant_fields_should_be_pascal_case.symbols = constant_fields
+dotnet_naming_rule.constant_fields_should_be_pascal_case.style = pascal_case_style
+dotnet_naming_symbols.constant_fields.applicable_kinds = field
 dotnet_naming_symbols.constant_fields.required_modifiers = const
 dotnet_naming_style.pascal_case_style.capitalization = pascal_case
 
@@ -64,4 +64,4 @@ resharper_wrap_chained_method_calls = chop_if_long
 
 # ReSharper warnings
 # some set/init required for deserialization
-resharper_unused_auto_property_accessor_local_highlighting=hint
+resharper_unused_auto_property_accessor_local_highlighting = hint

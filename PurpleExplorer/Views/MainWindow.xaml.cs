@@ -1,15 +1,7 @@
-using System;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
 
 namespace PurpleExplorer.Views;
 
@@ -34,9 +26,34 @@ public class MainWindow : Window
         this.AttachDevTools();
 #endif
         RegisterMenuKeyBindings();
+        if (!OperatingSystem.IsMacOS()) AddHandler(KeyDownEvent, ExportShortcut_KeyDown, RoutingStrategies.Tunnel);
         Opened += MainWindow_Opened;
+        Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
         Closing += (_, _) => _viewModel?.RememberTreeFilter();
+        Closed += (_, _) => WindowHelper.OnMainWindowClosed(this);
         DataContextChanged += MainWindow_DataContextChanged;
+    }
+
+    /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
+    public bool PromptForConnectionOnOpen { get; init; } = true;
+
+    private async void ExportShortcut_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.S || e.KeyModifiers != KeyModifiers.Control) return;
+
+        e.Handled = true;
+        await ExportSelectedMessages();
+    }
+
+    private async void ExportMessages_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await ExportSelectedMessages();
+
+    private async void ExportNativeMessages_Click(object? sender, EventArgs e) => await ExportSelectedMessages();
+
+    private async Task ExportSelectedMessages()
+    {
+        var tabs = this.FindControl<TabControl>("MessageTabs")!;
+        var grid = this.FindControl<DataGrid>(tabs.SelectedIndex == 1 ? "DlqMessagesGrid" : "ActiveMessagesGrid")!;
+        await MessageExportHelper.Export(this, grid.SelectedItems?.OfType<Message>().ToArray() ?? []);
     }
 
     private void MainWindow_DataContextChanged(object? sender, EventArgs e)
@@ -79,7 +96,8 @@ public class MainWindow : Window
 
             var keyBinding = new KeyBinding { Gesture = gesture };
             keyBinding.Bind<ICommand>(KeyBinding.CommandProperty, item.GetObservable(NativeMenuItem.CommandProperty)!);
-            keyBinding.Bind(KeyBinding.CommandParameterProperty,
+            keyBinding.Bind(
+                KeyBinding.CommandParameterProperty,
                 item.GetObservable(NativeMenuItem.CommandParameterProperty));
             KeyBindings.Add(keyBinding);
         }
@@ -101,6 +119,8 @@ public class MainWindow : Window
 
     private void MainWindow_Opened(object? sender, EventArgs e)
     {
+        if (!PromptForConnectionOnOpen) return;
+
         var mainWindowViewModel = DataContext as MainWindowViewModel;
         mainWindowViewModel?.ConnectionBtnPopupCommand();
     }
@@ -140,7 +160,7 @@ public class MainWindow : Window
             return;
         }
 
-        foreach (var filter in viewModel.TreeFilterHistory)
+        foreach (string filter in viewModel.TreeFilterHistory)
         {
             var item = new MenuItem { Header = filter.Replace("_", "__"), MaxWidth = 400 };
             item.Click += (_, _) =>
@@ -162,7 +182,7 @@ public class MainWindow : Window
 
         if (grid.SelectedItem == null) return;
 
-        MessageDetailsWindowViewModel viewModal = new()
+        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService)
         {
             CurrentMessage = grid.SelectedItem as Message,
             Subscription = mainWindowViewModel.CurrentSubscription,

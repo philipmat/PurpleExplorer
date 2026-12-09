@@ -1,6 +1,83 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:i="clr-namespace:PurpleExplorer.Controls">
+        xmlns:i="clr-namespace:PurpleExplorer.Controls"
+        xmlns:h="clr-namespace:PurpleExplorer.Helpers">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Muted brick red: dark enough to read on white, lightened for the dark palette's #262624 window. -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="DeadLetterIconBrush" Color="#B23A30" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="DeadLetterIconBrush" Color="#E0766A" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        <!-- Replaces Fluent's Copy-only SelectableTextBlockContextFlyout to add Select All. -->
+        <MenuFlyout x:Key="SelectableTextBlockCopySelectAllFlyout" Placement="Bottom">
+            <MenuItem Header="Copy"
+                      Command="{Binding $parent[SelectableTextBlock].Copy}"
+                      IsEnabled="{Binding $parent[SelectableTextBlock].CanCopy}"
+                      InputGesture="{x:Static TextBox.CopyGesture}" />
+            <MenuItem Header="Select All"
+                      Command="{Binding $parent[SelectableTextBlock].SelectAll}"
+                      InputGesture="{x:Static h:PlatformGestures.SelectAll}" />
+        </MenuFlyout>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!--
+        Fluent sets ContextFlyout in a nested `^[IsEnabled=True]` theme style. Theme styles with a trigger outrank plain
+        app styles, so this selector needs a trigger of its own to win.
+    -->
+    <Style Selector="SelectableTextBlock[IsEnabled=True]">
+        <Setter Property="ContextFlyout" Value="{StaticResource SelectableTextBlockCopySelectAllFlyout}" />
+    </Style>
+    <!--
+        Cursor is inherited through the logical tree, so flyouts opened from text controls (SelectableTextBlock, TextBox)
+        would otherwise show the owner's I-beam over their menu items.
+    -->
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+
+    <!--
+        CopyButton reports Button as its StyleKey (to reuse Button's theme), and both type and `:is()` selectors match on
+        StyleKey, so CopyButton is styled through the `copyButton` class it adds to itself.
+    -->
+    <Style Selector="Button.copyButton">
+        <Setter Property="IsVisible"
+                Value="{Binding $self.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Margin" Value="2,1" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Fluent paints the template's presenter on hover/press; keep it transparent and signal hover via opacity. -->
+    <Style Selector="Button.copyButton /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.copyButton:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.copyButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.copyButton:pointerover">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!--
+        Tree icons for subscriptions and queues: dead-letter red when the DLQ has messages, the default foreground when
+        only active messages exist, and dimmed when both counts are zero.
+    -->
+    <Style Selector="i|Icon.messageCount.empty">
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+    </Style>
+    <Style Selector="i|Icon.messageCount.dlq">
+        <Setter Property="Foreground" Value="{DynamicResource DeadLetterIconBrush}" />
+    </Style>
+
     <Style Selector=":is(Button).topButton">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Margin" Value="1,0" />

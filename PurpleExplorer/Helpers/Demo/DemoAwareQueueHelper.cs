@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using PurpleExplorer.Models;
 using Message = PurpleExplorer.Models.Message;
 using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
 
@@ -41,8 +37,12 @@ public class DemoAwareQueueHelper(IQueueHelper azureHelper, IQueueHelper demoHel
         bool isDlq) =>
         For(connectionString).DeleteMessage(connectionString, queue, message, isDlq);
 
-    public Task ResubmitDlqMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
-        For(connectionString).ResubmitDlqMessage(connectionString, queue, message);
+    public Task ResubmitDlqMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        Message message,
+        string? body = null) =>
+        For(connectionString).ResubmitDlqMessage(connectionString, queue, message, body);
 
     public Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq) =>
         For(connectionString).PurgeMessages(connectionString, queue, isDlq);

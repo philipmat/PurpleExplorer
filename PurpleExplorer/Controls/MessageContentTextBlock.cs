@@ -1,13 +1,7 @@
-using System;
-using System.Linq;
-using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
 using static PurpleExplorer.Helpers.MessageSyntaxHighlighter;
 
 namespace PurpleExplorer.Controls;
@@ -48,16 +42,13 @@ public sealed class MessageContentTextBlock : SelectableTextBlock
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == SourceTextProperty || change.Property == SyntaxProperty)
-        {
-            UpdateContent();
-        }
+        if (change.Property == SourceTextProperty || change.Property == SyntaxProperty) UpdateContent();
     }
 
     private void UpdateContent()
     {
-        var text = SourceText ?? string.Empty;
-        var tokens = Syntax is { } syntax && text.Length > 0
+        string text = SourceText ?? string.Empty;
+        List<SyntaxToken>? tokens = Syntax is { } syntax && text.Length > 0
             ? Tokenize(text, syntax).Take(MaxHighlightedTokens + 1).ToList()
             : null;
 
@@ -69,10 +60,10 @@ public sealed class MessageContentTextBlock : SelectableTextBlock
             return;
         }
 
-        var palette = ActualThemeVariant == ThemeVariant.Dark ? DarkPalette : LightPalette;
+        SyntaxPalette palette = ActualThemeVariant == ThemeVariant.Dark ? DarkPalette : LightPalette;
         var inlines = new InlineCollection();
         var position = 0;
-        foreach (var token in tokens)
+        foreach (SyntaxToken token in tokens)
         {
             if (position < token.Start)
                 inlines.Add(new Run(text[position..token.Start]));
