@@ -26,6 +26,7 @@ public class MainWindow : Window
         this.AttachDevTools();
 #endif
         RegisterMenuKeyBindings();
+        if (!OperatingSystem.IsMacOS()) AddHandler(KeyDownEvent, ExportShortcut_KeyDown, RoutingStrategies.Tunnel);
         Opened += MainWindow_Opened;
         Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
         Closing += (_, _) => _viewModel?.RememberTreeFilter();
@@ -35,6 +36,14 @@ public class MainWindow : Window
 
     /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
     public bool PromptForConnectionOnOpen { get; init; } = true;
+
+    private async void ExportShortcut_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.S || e.KeyModifiers != KeyModifiers.Control) return;
+
+        e.Handled = true;
+        await ExportSelectedMessages();
+    }
 
     private async void ExportMessages_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await ExportSelectedMessages();
 

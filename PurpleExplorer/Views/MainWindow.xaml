@@ -42,7 +42,8 @@
                 <NativeMenu>
                     <NativeMenuItem Header="New Message…" Command="{Binding AddMessageCommand}"
                                     Gesture="{OnPlatform Ctrl+N, macOS=Cmd+N}" />
-                    <NativeMenuItem Header="Export selected messages…" Click="ExportNativeMessages_Click" />
+                    <NativeMenuItem Header="Export selected messages…" Click="ExportNativeMessages_Click"
+                                    Gesture="{OnPlatform macOS=Cmd+S}" />
                     <NativeMenuItemSeparator />
                     <NativeMenuItem Header="Purge Messages…" Command="{Binding PurgeMessagesCommand}"
                                     CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}" />
@@ -124,7 +125,8 @@
                                 <i:Icon Value="fa-envelope" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Export selected messages…" Click="ExportMessages_Click" />
+                        <MenuItem Header="Export selected messages…" Click="ExportMessages_Click"
+                                  InputGesture="{OnPlatform Ctrl+S, macOS=Cmd+S}" />
                         <MenuItem Header="Purge Messages" Command="{Binding PurgeMessagesCommand}"
                                   CommandParameter="{Binding #ActiveMessagesGrid.SelectedItems}">
                             <MenuItem.Icon>

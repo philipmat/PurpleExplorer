@@ -73,7 +73,7 @@
                     <TextBlock VerticalAlignment="Center" Text="{Binding ResubmitAction}" />
                 </StackPanel>
             </Button>
-            <Button Click="ExportMessage_Click" IsEnabled="{Binding !!CurrentMessage}" Classes="topButton">
+            <Button Click="ExportMessage_Click" HotKey="{OnPlatform Ctrl+S, macOS=Cmd+S}" IsEnabled="{Binding !!CurrentMessage}" Classes="topButton">
                 <StackPanel Orientation="Horizontal" Spacing="5">
                     <i:Icon Value="fa-download" />
                     <TextBlock VerticalAlignment="Center">Export message…</TextBlock>
