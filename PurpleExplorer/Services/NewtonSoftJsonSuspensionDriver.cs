@@ -57,7 +57,7 @@ public class NewtonsoftJsonSuspensionDriver(string file) : ISuspensionDriver
         if (File.Exists(backupFile))
             try
             {
-                Console.WriteLine($"Attempting to load state from backup: {backupFile}");
+                Console.WriteLine($"Attempting to load state from backup: {Path.GetFullPath(backupFile)}");
                 string lines = File.ReadAllText(backupFile);
                 var state = JsonConvert.DeserializeObject<object>(lines, _settings);
                 if (state != null) return Observable.Return(state);
@@ -72,26 +72,27 @@ public class NewtonsoftJsonSuspensionDriver(string file) : ISuspensionDriver
 
     public IObservable<Unit> SaveState(object state)
     {
-        lock (_saveLock)
+        try
         {
-            try
+            string lines = JsonConvert.SerializeObject(state, _settings);
+            Console.WriteLine($"Saving state: will write {lines.Length} characters to {Path.GetFullPath(file)}");
+
+            string backupFile = file + ".backup";
+            string tempFile = file + ".tmp";
+
+            lock (_saveLock)
             {
-                string lines = JsonConvert.SerializeObject(state, _settings);
-                Console.WriteLine($"Saving state: will write {lines.Length} characters to {file}");
-
-                string backupFile = file + ".backup";
-                string tempFile = file + ".tmp";
-
                 File.WriteAllText(tempFile, lines);
                 if (File.Exists(file)) File.Copy(file, backupFile, true);
                 File.Move(tempFile, file, true);
-                return Observable.Return(Unit.Default);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error saving state: {ex.Message}");
-                return Observable.Throw<Unit>(ex);
-            }
+
+            return Observable.Return(Unit.Default);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error saving state: {ex.Message}");
+            return Observable.Throw<Unit>(ex);
         }
     }
 }
