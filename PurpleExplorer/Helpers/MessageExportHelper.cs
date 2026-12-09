@@ -19,7 +19,7 @@ public static class MessageExportHelper
             var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export messages",
-                SuggestedFileName = "messages.json",
+                SuggestedFileName = $"messages - {DateTime.Now:yyyy-MM-dd'T'HH-mm-ss}.json",
                 DefaultExtension = "json",
                 FileTypeChoices = [new FilePickerFileType("JSON") { Patterns = ["*.json"] }]
             });
