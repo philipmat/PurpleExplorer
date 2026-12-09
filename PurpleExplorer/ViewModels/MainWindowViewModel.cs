@@ -1015,6 +1015,7 @@ public class MainWindowViewModel : ViewModelBase
         try
         {
             IsBusy = true;
+            LoggingService.Log($"Refreshing Service Bus: {serviceBusResource.Name}...");
             IList<ServiceBusTopic> topics = await _topicHelper.GetTopicsAndSubscriptions(connection);
             IList<ServiceBusQueue> queues = await _queueHelper.GetQueues(connection);
 
@@ -1047,6 +1048,7 @@ public class MainWindowViewModel : ViewModelBase
             }
 
             RefreshTabHeaders();
+            LoggingService.Log($"Refreshed Service Bus: {serviceBusResource.Name}");
         }
         finally
         {
