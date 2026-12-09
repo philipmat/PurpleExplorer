@@ -317,9 +317,9 @@ public class MainWindowViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            LoggingService.Log("Connecting...");
-
             NamespaceProperties namespaceInfo = await _topicHelper.GetNamespaceInfo(connectionString);
+            LoggingService.Log($"Connecting to {namespaceInfo.Name}...");
+
             IList<ServiceBusTopic> topics = await _topicHelper.GetTopicsAndSubscriptions(connectionString);
             IList<ServiceBusQueue> queues = await _queueHelper.GetQueues(connectionString);
 
