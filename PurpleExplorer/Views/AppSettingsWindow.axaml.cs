@@ -37,6 +37,12 @@ public partial class AppSettingsWindow : Window
         new(true, "A separate window")
     ];
 
+    public static IReadOnlyList<KeyValuePair<StartupConnectionPreference, string>> StartupConnectionOptions { get; } =
+    [
+        new(StartupConnectionPreference.Prompt, "Show Connect dialog"),
+        new(StartupConnectionPreference.ConnectToOnlySavedConnection, "Auto-connect if single connection")
+    ];
+
     public static IReadOnlyList<KeyValuePair<bool, string>> ShowHideOptions { get; } =
     [
         new(true, "Show"),

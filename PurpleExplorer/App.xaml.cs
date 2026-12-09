@@ -80,23 +80,32 @@ public class App : Application
         {
             // The macOS application menu (App.xaml) binds against the application's DataContext.
             DataContext = appViewModel;
+            ServiceBusConnectionString? startupConnection = null;
+            if (isDemoMode)
+                startupConnection = new ServiceBusConnectionString { ConnectionString = DemoServiceBus.DefaultConnectionString };
+            else if (state.AppSettings.StartupConnection == StartupConnectionPreference.ConnectToOnlySavedConnection &&
+                     state.SavedConnectionStrings is [var savedConnection] &&
+                     !string.IsNullOrWhiteSpace(savedConnection?.ConnectionString))
+                startupConnection = savedConnection;
+
             var mainWindowViewModel = new MainWindowViewModel { IsDemoMode = isDemoMode };
             var mainWindow = new MainWindow
             {
-                DataContext = mainWindowViewModel
+                DataContext = mainWindowViewModel,
+                PromptForConnectionOnOpen = startupConnection == null
             };
             desktop.MainWindow = mainWindow;
+            mainWindow.Opened += ConnectOnOpen;
 
-            if (isDemoMode)
-                mainWindow.Opened += ConnectToDemoNamespace;
-
-            async void ConnectToDemoNamespace(object? sender, EventArgs e)
+            async void ConnectOnOpen(object? sender, EventArgs e)
             {
-                mainWindow.Opened -= ConnectToDemoNamespace;
-                mainWindowViewModel.LoggingService.Log(
-                    "Demo mode: showing in-memory sample data. No Service Bus connection is made, and demo changes are discarded on exit.");
-                await mainWindowViewModel.Connect(
-                    new ServiceBusConnectionString { ConnectionString = DemoServiceBus.DefaultConnectionString });
+                mainWindow.Opened -= ConnectOnOpen;
+                if (startupConnection == null) return;
+
+                if (isDemoMode)
+                    mainWindowViewModel.LoggingService.Log(
+                        "Demo mode: showing in-memory sample data. No Service Bus connection is made, and demo changes are discarded on exit.");
+                await mainWindowViewModel.Connect(startupConnection);
             }
         }
 

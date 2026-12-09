@@ -30,6 +30,7 @@ public class AppViewModel : ViewModelBase
         bool previousShowCommandBar = settings.ShowCommandBar;
         bool previousSeparateWindows = settings.OpenConnectionsInSeparateWindows;
         bool previousSecureConnectionDisplay = settings.SecureConnectionDisplay;
+        StartupConnectionPreference previousStartupConnection = settings.StartupConnection;
         await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         foreach (MainWindowViewModel viewModel in WindowHelper.MainWindowViewModels)
             viewModel.OnTreeFilterHistoryLimitChanged();
@@ -40,7 +41,8 @@ public class AppViewModel : ViewModelBase
             settings.HighlightMessageContentSyntax == previousHighlightSyntax &&
             settings.ShowCommandBar == previousShowCommandBar &&
             settings.OpenConnectionsInSeparateWindows == previousSeparateWindows &&
-            settings.SecureConnectionDisplay == previousSecureConnectionDisplay) return;
+            settings.SecureConnectionDisplay == previousSecureConnectionDisplay &&
+            settings.StartupConnection == previousStartupConnection) return;
 
         try
         {

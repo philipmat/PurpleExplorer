@@ -336,21 +336,16 @@ public class MainWindowViewModel : ViewModelBase
             LoggingService.Log("Connected to Service Bus: " + namespaceInfo.Name);
             return true;
         }
-        catch (ArgumentException)
+        catch (Exception ex)
         {
-            await MessageBoxHelper.ShowError("The connection string is invalid.");
-            LoggingService.Log("Connection failed: The connection string is invalid");
-        }
-        catch (ServiceBusException ex) when (ex.Reason == ServiceBusFailureReason.GeneralError &&
-                                             ex.Message.Contains("unauthorized", StringComparison.OrdinalIgnoreCase))
-        {
-            await MessageBoxHelper.ShowError("Unable to connect to Service Bus; unauthorized.");
-            LoggingService.Log("Connection failed: Unauthorized");
-        }
-        catch (ServiceBusException ex)
-        {
-            await MessageBoxHelper.ShowError($"Unable to connect to Service Bus; {ex.Message}");
-            LoggingService.Log($"Connection failed: {ex.Message}");
+            string message = ex.GetBaseException() switch
+            {
+                ArgumentException => "The connection string is invalid.",
+                UnauthorizedAccessException => "Service Bus denied access. Check the connection credentials and permissions.",
+                Exception cause => $"Unable to load Service Bus resources. {cause.Message}"
+            };
+            LoggingService.Log($"Connection failed: {message}");
+            await MessageBoxHelper.ShowError(message);
         }
         finally
         {

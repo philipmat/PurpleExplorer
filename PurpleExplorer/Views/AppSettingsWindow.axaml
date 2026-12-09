@@ -4,9 +4,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:models="clr-namespace:PurpleExplorer.Models"
         xmlns:views="clr-namespace:PurpleExplorer.Views"
-        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="680"
+        mc:Ignorable="d" d:DesignWidth="728" d:DesignHeight="680"
         x:Class="PurpleExplorer.Views.AppSettingsWindow"
-        Width="560" SizeToContent="Height" MinWidth="460" MinHeight="320"
+        Width="728" SizeToContent="Height" MinWidth="598" MinHeight="320"
         Title="Settings"
         WindowStartupLocation="CenterOwner">
 
@@ -60,7 +60,7 @@
             <Setter Property="Margin" Value="0,0,12,0" />
         </Style>
         <Style Selector=":is(Control).value">
-            <Setter Property="Width" Value="170" />
+            <Setter Property="Width" Value="221" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <!--
@@ -118,6 +118,17 @@
                 <TextBlock Classes="sectionHeader" Text="Connections" />
                 <Border Classes="card">
                     <StackPanel>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="StartupConnectionLabel" Text="Connection on startup" />
+                                <ComboBox x:Name="StartupConnectionBox" Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #StartupConnectionLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.StartupConnectionOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.StartupConnection, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
                         <Border Classes="row">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock x:Name="ConnectionDisplayLabel" Text="Connection string display" />

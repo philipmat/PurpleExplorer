@@ -39,6 +39,8 @@ public class AppSettings : INotifyPropertyChanged
 
     public bool SecureConnectionDisplay { get; set; }
 
+    public StartupConnectionPreference StartupConnection { get; set; } = StartupConnectionPreference.Prompt;
+
     public int QueueListFetchCount { get; set; } = 100;
     public int QueueMessageFetchCount { get; set; } = 100;
 
