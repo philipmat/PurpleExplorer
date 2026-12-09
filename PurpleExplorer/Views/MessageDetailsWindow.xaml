@@ -38,6 +38,12 @@
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
+        <Style Selector="SelectableTextBlock.fixedWidth">
+            <Setter Property="FontFamily" Value="Consolas, Menlo, DejaVu Sans Mono, monospace" />
+        </Style>
+        <Style Selector="TextBox.fixedWidth">
+            <Setter Property="FontFamily" Value="Consolas, Menlo, DejaVu Sans Mono, monospace" />
+        </Style>
     </Window.Styles>
 
     <DockPanel>
@@ -199,10 +205,12 @@
                                 <i:MessageContentTextBlock TextWrapping="Wrap" MinHeight="200" Margin="5" Padding="10,6"
                                                            SourceText="{Binding DisplayContent}"
                                                            Syntax="{Binding ContentSyntax}"
+                                                           Classes.fixedWidth="{Binding UseFixedWidthContentFont}"
                                                            IsVisible="{Binding !IsEditingContent}"
                                                            AutomationProperties.LabeledBy="{Binding #ContentLabel}" />
                                 <TextBox Text="{Binding EditedContent}" MinHeight="200" Margin="5"
                                          AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                                         Classes.fixedWidth="{Binding UseFixedWidthContentFont}"
                                          IsVisible="{Binding IsEditingContent}"
                                          AutomationProperties.LabeledBy="{Binding #ContentLabel}" />
                             </Panel>

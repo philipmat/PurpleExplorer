@@ -11,6 +11,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private readonly Message? _currentMessage;
     private readonly MessageContentFormat _defaultContentFormat;
     private readonly bool _highlightContentSyntax;
+    private readonly bool _useFixedWidthContentFont;
     private readonly ILoggingService _loggingService;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
@@ -32,6 +33,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         _defaultContentFormat = settings.DefaultMessageContentFormat;
         _automaticallyFormatContent = settings.AutomaticallyFormatMessageContent;
         _highlightContentSyntax = settings.HighlightMessageContentSyntax;
+        _useFixedWidthContentFont = settings.MessageContentFont == MessageContentFontPreference.FixedWidth;
 
         DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeleteMessage);
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
@@ -67,6 +69,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     public bool MessageDeleted { get; private set; }
 
     public MessageContentFormat? ContentSyntax => _highlightContentSyntax ? ContentFormat : null;
+    public bool UseFixedWidthContentFont => _useFixedWidthContentFont;
     public bool CanFormatContent => ContentFormat.HasValue;
     public string? DisplayContent => _formattedContent ?? CurrentMessage?.Content;
     public string ContentFormatAction => _formattedContent is null ? $"Format as {ContentFormatName}" : "Show Original";

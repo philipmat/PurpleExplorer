@@ -25,6 +25,7 @@ public class AppViewModel : ViewModelBase
         AppSettings settings = _appState.AppSettings;
         ThemePreference previousTheme = settings.Theme;
         MessageContentFormat previousContentFormat = settings.DefaultMessageContentFormat;
+        MessageContentFontPreference previousContentFont = settings.MessageContentFont;
         bool previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
         bool previousHighlightSyntax = settings.HighlightMessageContentSyntax;
         bool previousShowCommandBar = settings.ShowCommandBar;
@@ -37,6 +38,7 @@ public class AppViewModel : ViewModelBase
 
         if (settings.Theme == previousTheme &&
             settings.DefaultMessageContentFormat == previousContentFormat &&
+            settings.MessageContentFont == previousContentFont &&
             settings.AutomaticallyFormatMessageContent == previousAutomaticallyFormat &&
             settings.HighlightMessageContentSyntax == previousHighlightSyntax &&
             settings.ShowCommandBar == previousShowCommandBar &&

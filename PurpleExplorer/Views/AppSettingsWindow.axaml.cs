@@ -19,6 +19,12 @@ public partial class AppSettingsWindow : Window
         new(MessageContentFormat.None, "None")
     ];
 
+    public static IReadOnlyList<KeyValuePair<MessageContentFontPreference, string>> MessageContentFontOptions { get; } =
+    [
+        new(MessageContentFontPreference.FixedWidth, "Fixed width"),
+        new(MessageContentFontPreference.Proportional, "Proportional")
+    ];
+
     public static IReadOnlyList<KeyValuePair<bool, string>> OnOffOptions { get; } =
     [
         new(true, "On"),

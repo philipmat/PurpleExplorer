@@ -227,6 +227,17 @@
                     <StackPanel>
                         <Border Classes="row">
                             <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="MessageContentFontLabel" Text="Content font" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #MessageContentFontLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.MessageContentFontOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.MessageContentFont, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock x:Name="MessageContentFormatLabel"
                                            Text="Default format when no content type is set" />
                                 <ComboBox Grid.Column="1" Classes="value"

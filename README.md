@@ -80,10 +80,15 @@ Since forking from the original project, the following significant updates have 
     * light/dark/system theme
     * native menubar
     * optional window per connection, titled with the namespace name (Settings → Connections)
-* Improved connection management and user experience (taller connection box, alerts for existing connections, etc.).
+* A lot more options for the app with sensible defaults
+* Improved connection management and user experience
+  * taller connection box, alerts for existing connections;
+  * option to mask the connection string
+  * option to automatically load if only one connection string is saved;
 * Re-queues selected messages (or all if none selected)
 * Can show messages headers (application properties) and add headers to new messages
 * Ability to create and delete topic subscriptions
+* Message export: individual and batch
 * Implemented comprehensive nullability fixes and code quality improvements
 * DX (editorconfig, better naming).
 * Added key bindings and buttons for closing windows.
