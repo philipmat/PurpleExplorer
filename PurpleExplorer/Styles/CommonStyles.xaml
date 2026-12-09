@@ -3,6 +3,16 @@
         xmlns:i="clr-namespace:PurpleExplorer.Controls"
         xmlns:h="clr-namespace:PurpleExplorer.Helpers">
     <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Muted brick red: dark enough to read on white, lightened for the dark palette's #262624 window. -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="DeadLetterIconBrush" Color="#B23A30" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="DeadLetterIconBrush" Color="#E0766A" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
         <!-- Replaces Fluent's Copy-only SelectableTextBlockContextFlyout to add Select All. -->
         <MenuFlyout x:Key="SelectableTextBlockCopySelectAllFlyout" Placement="Bottom">
             <MenuItem Header="Copy"
@@ -13,6 +23,7 @@
                       Command="{Binding $parent[SelectableTextBlock].SelectAll}"
                       InputGesture="{x:Static h:PlatformGestures.SelectAll}" />
         </MenuFlyout>
+        </ResourceDictionary>
     </Styles.Resources>
 
     <!--
@@ -54,6 +65,17 @@
     </Style>
     <Style Selector="Button.copyButton:pointerover">
         <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!--
+        Tree icons for subscriptions and queues: dead-letter red when the DLQ has messages, the default foreground when
+        only active messages exist, and dimmed when both counts are zero.
+    -->
+    <Style Selector="i|Icon.messageCount.empty">
+        <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+    </Style>
+    <Style Selector="i|Icon.messageCount.dlq">
+        <Setter Property="Foreground" Value="{DynamicResource DeadLetterIconBrush}" />
     </Style>
 
     <Style Selector=":is(Button).topButton">

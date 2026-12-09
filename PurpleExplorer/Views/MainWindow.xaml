@@ -265,7 +265,9 @@
                                     </TreeDataTemplate>
                                     <DataTemplate DataType="models:ServiceBusSubscription">
                                         <StackPanel Orientation="Horizontal">
-                                            <i:Icon Value="fa-microchip" />
+                                            <i:Icon Value="fa-microchip" Classes="messageCount"
+                                                    Classes.dlq="{Binding HasDlqMessages}"
+                                                    Classes.empty="{Binding IsEmpty}" />
                                             <TextBlock Margin="3,4">
                                                 <TextBlock.Text>
                                                     <MultiBinding StringFormat="{}{0}({1},{2})">
@@ -319,7 +321,9 @@
                                     </TreeDataTemplate>
                                     <DataTemplate DataType="models:ServiceBusQueue">
                                         <StackPanel Orientation="Horizontal">
-                                            <i:Icon Value="fa-bars" />
+                                            <i:Icon Value="fa-bars" Classes="messageCount"
+                                                    Classes.dlq="{Binding HasDlqMessages}"
+                                                    Classes.empty="{Binding IsEmpty}" />
                                             <TextBlock Margin="3,7">
                                                 <TextBlock.Text>
                                                     <MultiBinding StringFormat="{}{0}({1},{2})">
