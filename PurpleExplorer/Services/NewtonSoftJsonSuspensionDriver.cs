@@ -41,9 +41,9 @@ public class NewtonsoftJsonSuspensionDriver(string file) : ISuspensionDriver
     {
         try
         {
-            if (File.Exists(file))
+            string? lines = ReadLocked(file);
+            if (lines != null)
             {
-                string lines = File.ReadAllText(file);
                 var state = JsonConvert.DeserializeObject<object>(lines, _settings);
                 if (state != null) return Observable.Return(state);
             }
@@ -54,18 +54,20 @@ public class NewtonsoftJsonSuspensionDriver(string file) : ISuspensionDriver
         }
 
         string backupFile = file + ".backup";
-        if (File.Exists(backupFile))
-            try
+        try
+        {
+            string? lines = ReadLocked(backupFile);
+            if (lines != null)
             {
                 Console.WriteLine($"Attempting to load state from backup: {Path.GetFullPath(backupFile)}");
-                string lines = File.ReadAllText(backupFile);
                 var state = JsonConvert.DeserializeObject<object>(lines, _settings);
                 if (state != null) return Observable.Return(state);
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error loading state from backup {backupFile}: {ex.Message}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading state from backup {backupFile}: {ex.Message}");
+        }
 
         return Observable.Throw<object>(new FileNotFoundException(file));
     }
@@ -93,6 +95,14 @@ public class NewtonsoftJsonSuspensionDriver(string file) : ISuspensionDriver
         {
             Console.WriteLine($"Error saving state: {ex.Message}");
             return Observable.Throw<Unit>(ex);
+        }
+    }
+
+    private string? ReadLocked(string path)
+    {
+        lock (_saveLock)
+        {
+            return File.Exists(path) ? File.ReadAllText(path) : null;
         }
     }
 }
