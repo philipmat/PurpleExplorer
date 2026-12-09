@@ -1,4 +1,7 @@
 ﻿using Avalonia.Controls.ApplicationLifetimes;
+using System.ComponentModel;
+using System.Reactive;
+using System.Reactive.Linq;
 using Avalonia.Styling;
 using PurpleExplorer.Helpers.Demo;
 using PurpleExplorer.Services;
@@ -47,6 +50,14 @@ public class App : Application
 
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));
+        // Persist every settings change; throttled so continuous changes (e.g. dragging the topic list splitter)
+        // result in one write.
+        Observable.FromEventPattern<PropertyChangedEventHandler, PropertyChangedEventArgs>(
+                handler => state.AppSettings.PropertyChanged += handler,
+                handler => state.AppSettings.PropertyChanged -= handler)
+            .Throttle(TimeSpan.FromMilliseconds(500))
+            .SelectMany(_ => suspensionDriver.SaveState(state).Catch(Observable.Return(Unit.Default)))
+            .Subscribe();
         var appViewModel = new AppViewModel(state);
         Locator.CurrentMutable.RegisterConstant(appViewModel);
         // --demo sends every connection to the in-memory demo; otherwise only the "demo" connection string does.

@@ -22,38 +22,9 @@ public class AppViewModel : ViewModelBase
 
     public async Task ShowSettings()
     {
-        AppSettings settings = _appState.AppSettings;
-        ThemePreference previousTheme = settings.Theme;
-        MessageContentFormat previousContentFormat = settings.DefaultMessageContentFormat;
-        MessageContentFontPreference previousContentFont = settings.MessageContentFont;
-        bool previousAutomaticallyFormat = settings.AutomaticallyFormatMessageContent;
-        bool previousHighlightSyntax = settings.HighlightMessageContentSyntax;
-        bool previousShowCommandBar = settings.ShowCommandBar;
-        bool previousSeparateWindows = settings.OpenConnectionsInSeparateWindows;
-        bool previousSecureConnectionDisplay = settings.SecureConnectionDisplay;
-        StartupConnectionPreference previousStartupConnection = settings.StartupConnection;
         await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
         foreach (MainWindowViewModel viewModel in WindowHelper.MainWindowViewModels)
             viewModel.OnTreeFilterHistoryLimitChanged();
-
-        if (settings.Theme == previousTheme &&
-            settings.DefaultMessageContentFormat == previousContentFormat &&
-            settings.MessageContentFont == previousContentFont &&
-            settings.AutomaticallyFormatMessageContent == previousAutomaticallyFormat &&
-            settings.HighlightMessageContentSyntax == previousHighlightSyntax &&
-            settings.ShowCommandBar == previousShowCommandBar &&
-            settings.OpenConnectionsInSeparateWindows == previousSeparateWindows &&
-            settings.SecureConnectionDisplay == previousSecureConnectionDisplay &&
-            settings.StartupConnection == previousStartupConnection) return;
-
-        try
-        {
-            await Locator.Current.GetService<ISuspensionDriver>()!.SaveState(_appState);
-        }
-        catch (Exception ex)
-        {
-            await MessageBoxHelper.ShowError($"Could not save app settings: {ex.Message}");
-        }
     }
 
     public async Task ShowAbout()
