@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Input.Platform;
+using Avalonia.Logging;
 using Avalonia.Threading;
 
 namespace PurpleExplorer.Controls;
@@ -48,7 +49,18 @@ public sealed class CopyButton : Button
 
         if (string.IsNullOrEmpty(Text) || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
 
-        await clipboard.SetTextAsync(Text);
+        try
+        {
+            await clipboard.SetTextAsync(Text);
+        }
+        catch (Exception ex)
+        {
+            // On Windows the clipboard can stay locked by another process past Avalonia's retries. OnClick is async void,
+            // so an escaping exception would crash the app; skip the confirmation instead.
+            Logger.TryGet(LogEventLevel.Warning, LogArea.Control)?.Log(this, "Copy to clipboard failed: {Exception}", ex);
+            return;
+        }
+
         _icon.Value = CopiedIcon;
         _resetTimer.Stop();
         _resetTimer.Start();
