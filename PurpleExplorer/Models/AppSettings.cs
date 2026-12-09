@@ -37,6 +37,8 @@ public class AppSettings : INotifyPropertyChanged
     /// </summary>
     public bool OpenConnectionsInSeparateWindows { get; set; }
 
+    public bool SecureConnectionDisplay { get; set; }
+
     public int QueueListFetchCount { get; set; } = 100;
     public int QueueMessageFetchCount { get; set; } = 100;
 

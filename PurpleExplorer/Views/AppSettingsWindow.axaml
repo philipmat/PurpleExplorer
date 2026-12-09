@@ -120,6 +120,17 @@
                     <StackPanel>
                         <Border Classes="row">
                             <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="ConnectionDisplayLabel" Text="Connection string display" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #ConnectionDisplayLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.ConnectionDisplayOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.SecureConnectionDisplay, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock x:Name="ConnectionWindowLabel" Text="Open new connections in" />
                                 <ComboBox Grid.Column="1" Classes="value"
                                           AutomationProperties.LabeledBy="{Binding #ConnectionWindowLabel}"

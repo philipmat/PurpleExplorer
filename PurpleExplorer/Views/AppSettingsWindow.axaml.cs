@@ -25,6 +25,12 @@ public partial class AppSettingsWindow : Window
         new(false, "Off")
     ];
 
+    public static IReadOnlyList<KeyValuePair<bool, string>> ConnectionDisplayOptions { get; } =
+    [
+        new(false, "Full strings"),
+        new(true, "Masked strings")
+    ];
+
     public static IReadOnlyList<KeyValuePair<bool, string>> ConnectionWindowOptions { get; } =
     [
         new(false, "The same window"),
