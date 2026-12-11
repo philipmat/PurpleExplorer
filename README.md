@@ -2,7 +2,7 @@
 
 Purple Explorer is a cross-platform desktop application built with modern .NET versions.
 
-![Screenshot](docs/screenshot2-macos.jpg)
+![Screenshot](docs/purple-explorer-v2.png)
 
 It's a simple tool to help you:
 
