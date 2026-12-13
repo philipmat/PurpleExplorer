@@ -277,7 +277,7 @@
                             <TreeDataTemplate DataType="models:ServiceBusTopic"
                                               ItemsSource="{Binding Subscriptions}">
                                 <StackPanel Orientation="Horizontal">
-                                    <i:Icon Value="fa-bars" />
+                                    <i:Icon Value="fa-share-nodes" />
                                     <TextBlock Margin="3,8" Text="{Binding Name}" />
                                 </StackPanel>
                             </TreeDataTemplate>
