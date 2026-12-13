@@ -321,7 +321,8 @@ public class MainWindowViewModel : ViewModelBase
             string message = ex.GetBaseException() switch
             {
                 ArgumentException => "The connection string is invalid.",
-                UnauthorizedAccessException => "Service Bus denied access. Check the connection credentials and permissions.",
+                UnauthorizedAccessException =>
+                    "Service Bus denied access. Check the connection credentials and permissions.",
                 Exception cause => $"Unable to load Service Bus resources. {cause.Message}"
             };
             LoggingService.Log($"Connection failed: {message}");
@@ -1029,7 +1030,7 @@ public class MainWindowViewModel : ViewModelBase
         SelectedTopic = null;
         CurrentSubscription = subscription;
         SelectedServiceBusConnection = subscription.Topic?.ServiceBus?.ConnectionString;
-        LoggingService.Log("Subscription selected: " + subscription.Name);
+        LoggingService.Log($"Subscription selected: {subscription.Topic?.Name}/{subscription.Name}");
     }
 
     public void SetSelectedTopic(ServiceBusTopic selectedTopic)
