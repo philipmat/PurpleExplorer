@@ -215,7 +215,9 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <DockPanel Grid.Column="0">
-                    <TextBox DockPanel.Dock="Top" Text="{Binding SearchText}" PlaceholderText="Filter tree..."
+                    <TextBox x:Name="TreeFilterTextBox" DockPanel.Dock="Top" Text="{Binding SearchText}"
+                             PlaceholderText="Filter tree..."
+                             VerticalContentAlignment="Center"
                              Margin="5" KeyDown="TreeFilter_KeyDown" LostFocus="TreeFilter_LostFocus">
                         <TextBox.InnerRightContent>
                             <StackPanel Orientation="Horizontal">

@@ -22,6 +22,7 @@ public class MainWindow : Window
         this.AttachDevTools();
 #endif
         RegisterMenuKeyBindings();
+        AddHandler(KeyDownEvent, TreeFilterShortcut_KeyDown, RoutingStrategies.Tunnel);
         if (!OperatingSystem.IsMacOS()) AddHandler(KeyDownEvent, ExportShortcut_KeyDown, RoutingStrategies.Tunnel);
         Opened += MainWindow_Opened;
         Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
@@ -32,6 +33,17 @@ public class MainWindow : Window
 
     /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
     public bool PromptForConnectionOnOpen { get; init; } = true;
+
+    private void TreeFilterShortcut_KeyDown(object? sender, KeyEventArgs e)
+    {
+        var modifier = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+        if (e.Key != Key.F || e.KeyModifiers != modifier) return;
+
+        var filter = this.FindControl<TextBox>("TreeFilterTextBox")!;
+        filter.Focus();
+        filter.SelectAll();
+        e.Handled = true;
+    }
 
     private async void ExportShortcut_KeyDown(object? sender, KeyEventArgs e)
     {
