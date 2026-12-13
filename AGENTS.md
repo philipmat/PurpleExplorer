@@ -8,7 +8,7 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
 ## Tech Stack
 - **Framework:** [Avalonia UI](https://avaloniaui.net/) (Cross-platform UI framework for .NET)
 - **Pattern:** MVVM (Model-View-ViewModel) using [ReactiveUI](https://www.reactiveui.net/)
-- **Runtime:** .NET 8.0
+- **Runtime:** .NET 10.0
 - **Azure SDK:** `Azure.Messaging.ServiceBus`
 
 ## Project Structure
