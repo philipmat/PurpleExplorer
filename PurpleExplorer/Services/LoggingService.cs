@@ -10,7 +10,7 @@ public class LoggingService : ReactiveObject, ILoggingService
 
     public void Log(string message)
     {
-        _log.Insert(0, "[" + DateTime.Now.ToString("dd/MM/yyyy hh:mm:ss tt") + "] " + message + "\n");
+        _log.Append($"[{DateTime.Now:dd/MM/yyyy hh:mm:ss tt}] {message}\n");
         this.RaisePropertyChanged(nameof(Logs));
     }
 }

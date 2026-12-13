@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace PurpleExplorer.Views;
 
@@ -130,6 +132,15 @@ public class MainWindow : Window
 
         var mainWindowViewModel = DataContext as MainWindowViewModel;
         mainWindowViewModel?.ConnectionBtnPopupCommand();
+    }
+
+    private void LogBox_TextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (sender is not TextBox logBox) return;
+
+        Dispatcher.UIThread.Post(
+            () => logBox.GetTemplateDescendants().OfType<ScrollViewer>().FirstOrDefault()?.ScrollToEnd(),
+            DispatcherPriority.Loaded);
     }
 
     private void TreeFilter_KeyDown(object? sender, KeyEventArgs e)

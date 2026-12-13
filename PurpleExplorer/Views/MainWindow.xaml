@@ -352,8 +352,9 @@
         </DockPanel>
 
         <DockPanel Grid.Column="0" Grid.Row="3" Dock="Bottom">
-            <TextBox BorderThickness="0,3,0,0" HorizontalAlignment="Stretch" IsReadOnly="True" Name="LogBox"
-                     PlaceholderText="logs ..." Text="{Binding LoggingService.Logs}" />
+            <TextBox AcceptsReturn="True" BorderThickness="0,3,0,0" HorizontalAlignment="Stretch" IsReadOnly="True"
+                     Name="LogBox" PlaceholderText="logs ..." ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     Text="{Binding LoggingService.Logs}" TextChanged="LogBox_TextChanged" />
         </DockPanel>
     </Grid>
 </Window>
