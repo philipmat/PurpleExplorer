@@ -26,6 +26,11 @@
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!-- These templated controls pass the attached property to their internal scroll viewers or scrollbars. -->
+    <Style Selector=":is(ScrollViewer), :is(TextBox), :is(TreeView), :is(ListBox), :is(DataGrid)">
+        <Setter Property="ScrollViewer.AllowAutoHide" Value="{DynamicResource ScrollbarsAllowAutoHide}" />
+    </Style>
+
     <!--
         Fluent sets ContextFlyout in a nested `^[IsEnabled=True]` theme style. Theme styles with a trigger outrank plain
         app styles, so this selector needs a trigger of its own to win.

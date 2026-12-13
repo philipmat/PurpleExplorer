@@ -100,6 +100,17 @@
                         </Border>
                         <Border Classes="row">
                             <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock x:Name="ScrollbarsLabel" Text="Scrollbars" />
+                                <ComboBox Grid.Column="1" Classes="value"
+                                          AutomationProperties.LabeledBy="{Binding #ScrollbarsLabel}"
+                                          ItemsSource="{x:Static views:AppSettingsWindow.ScrollbarOptions}"
+                                          DisplayMemberBinding="{Binding Value}"
+                                          SelectedValueBinding="{Binding Key}"
+                                          SelectedValue="{Binding AppSettings.Scrollbars, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                        <Border Classes="row">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock x:Name="CommandBarLabel" Text="Command bar" />
                                 <ComboBox Grid.Column="1" Classes="value"
                                           AutomationProperties.LabeledBy="{Binding #CommandBarLabel}"

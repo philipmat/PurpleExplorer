@@ -12,6 +12,12 @@ public partial class AppSettingsWindow : Window
 
     public static IReadOnlyList<ThemePreference> ThemeOptions { get; } = Enum.GetValues<ThemePreference>();
 
+    public static IReadOnlyList<KeyValuePair<ScrollbarPreference, string>> ScrollbarOptions { get; } =
+    [
+        new(ScrollbarPreference.Narrow, "Narrow, expands on hover"),
+        new(ScrollbarPreference.FullSize, "Full size")
+    ];
+
     public static IReadOnlyList<KeyValuePair<MessageContentFormat, string>> MessageContentFormatOptions { get; } =
     [
         new(MessageContentFormat.Json, "JSON"),

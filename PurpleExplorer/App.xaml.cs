@@ -47,6 +47,8 @@ public class App : Application
                     _ => ThemeVariant.Default
                 };
             });
+        state.AppSettings.WhenAnyValue(settings => settings.Scrollbars)
+            .Subscribe(scrollbars => Resources["ScrollbarsAllowAutoHide"] = scrollbars != ScrollbarPreference.FullSize);
 
         Locator.CurrentMutable.RegisterLazySingleton(() => state, typeof(IAppState));
         Locator.CurrentMutable.RegisterConstant(suspensionDriver, typeof(ISuspensionDriver));

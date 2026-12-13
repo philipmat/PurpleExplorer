@@ -6,6 +6,7 @@ namespace PurpleExplorer.Models;
 public class AppSettings : INotifyPropertyChanged
 {
     private ThemePreference _theme = ThemePreference.System;
+    private ScrollbarPreference _scrollbars = ScrollbarPreference.Narrow;
     private bool _showCommandBar = false;
     private bool _openConnectionsInSeparateWindows = false;
     private bool _secureConnectionDisplay = false;
@@ -29,6 +30,12 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _theme;
         set => SetField(ref _theme, value);
+    }
+
+    public ScrollbarPreference Scrollbars
+    {
+        get => _scrollbars;
+        set => SetField(ref _scrollbars, value);
     }
 
     public bool ShowCommandBar
