@@ -4,22 +4,60 @@ Purple Explorer is a cross-platform desktop application built with modern .NET v
 
 ![Screenshot](docs/purple-explorer-v2.png)
 
-It's a simple tool to help you:
+## Features
 
-* Connect to Azure Service Bus
-* View queues, topics and subscriptions
-* View active and dead-letter messages
-* View message body and its details
-* Send a new message
-* Save messages to send them quickly
-* Delete a message **^**
-* Purge active or dead-letter messages
-* Re-submit a message from dead-letter
-* Dead-letter a message **^**
+### User interface
+
+- **Themes** — light, dark or follow the system
+- **Native menu bar**
+- **Resizable layout** — resizable panels and grids, with an option for full-size scrollbars
+- **Keyboard shortcuts** — key bindings and buttons for closing windows
+- **Activity indicator** — a spinner shows when background operations are running
+- **Settings** — many options with sensible defaults, grouped into sections
+- **Demo mode** — explore the UI against an in-memory sample namespace, without Azure (see [Demo mode](#demo-mode))
+
+### Connections
+
+- **Azure Service Bus** and
+  the [Service Bus emulator](https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=docker-linux-container)
+  with its dual-port setup when the `UseDevelopmentEmulator=true` flag is set
+- **Auto-connect** — optionally connect at startup when only one connection string is saved
+- **Window per connection** — optionally open each connection in its own window, titled with the namespace name
+  (Settings → Connections)
+- **Masked connection strings** — optionally hide connection strings on screen
+
+### Entities
+
+- View queues, topics and subscriptions
+- **Tree filter** — filter the tree view of queues, topics and subscriptions
+- **Subscription management** — create and delete topic subscriptions
+
+### Messages
+
+- View active and dead-letter messages
+- **Message details** — body with content type-aware **formatting and syntax highlighting**,
+  message properties, application properties (headers) and dead-letter reason
+- **Copy** — copy most details from windows (message body, dead-letter reason, etc.)
+- **Send** — send a new message, including application properties
+- **Saved messages** — save messages to send them again quickly
+- **Export** — export individual messages or a batch
+
+### Message operations
+
+- **Purge** — purge active or dead-letter messages
+- **Re-submit** — re-submit a message from dead-letter
+- **Re-queue** — re-queue the selected messages, or all messages if none are selected
+- **Delete** — delete a message **^**
+- **Dead-letter** — dead-letter a message **^**
 
 **\^ NOTE:** These marked actions require receiving all the messages up to the selected message
 and this increases DeliveryCount.  
 Be aware that there can be consequences for other messages in the subscription.
+
+### Platform
+
+- Runs on Windows, macOS and Linux
+- Built on .NET 10, [Avalonia](https://avaloniaui.net/) 12 and the `Azure.Messaging.ServiceBus` SDK
 
 ## How to run
 
@@ -58,48 +96,19 @@ or, using the provided scripts:
 The `demo` connection opens an in-memory sample namespace with 5 topics, 13 subscriptions and 5 queues,
 including messages, dead-letters and a few edge cases (a subscription with more messages than the fetch limit,
 a topic without messages, and a `some.bad.messages` topic whose single `examples` subscription holds only malformed
-JSON, XML and other unparseable bodies). Every operation works against
-this in-memory data, and other connections still go to Azure as usual. With `--demo`, nothing goes to Azure:
+JSON, XML and other unparseable bodies).  
+Every operation works against this in-memory data, nothing goes to Azure.  
 **Connect** accepts any text as a connection string and opens another sample namespace.
 Changes are discarded on exit.
 
-## Recent Changes
+## About this fork
 
 This repository is a fork of the original [PurpleExplorer](https://github.com/telstrapurple/PurpleExplorer) project,
 which appears to be no longer maintained. This fork attempts to continue development, albeit at a slow pace.
 
-Since forking from the original project, the following significant updates have been made:
-
-* Enhanced UI:
-    * content type-aware formatting and syntax highlighting for messages
-    * resizable panels and grids;
-    * filtering for the tree view;
-    * improved message details window with DLQ reason display and application properties;
-    * added spinner to indicate background operations.
-    * most details can be copied from windows (message body, DLQ reason, etc)
-    * light/dark/system theme
-    * native menubar
-    * optional window per connection, titled with the namespace name (Settings → Connections)
-* A lot more options for the app with sensible defaults
-* Improved connection management and user experience
-  * taller connection box, alerts for existing connections;
-  * option to mask the connection string
-  * option to automatically load if only one connection string is saved;
-* Re-queues selected messages (or all if none selected)
-* Can show messages headers (application properties) and add headers to new messages
-* Ability to create and delete topic subscriptions
-* Message export: individual and batch
-* Implemented comprehensive nullability fixes and code quality improvements
-* DX (editorconfig, better naming).
-* Added key bindings and buttons for closing windows.
-* Demo mode
-* Fixed various bugs including null reference exceptions, timeout issues, and app state handling.
-* Added support
-  for [ASB emulator](https://learn.microsoft.com/en-us/azure/service-bus-messaging/test-locally-with-service-bus-emulator?tabs=docker-linux-container)
-  with dual ports setup when `UseDevelopmentEmulator=true` flag is set.
-* Upgraded to .NET 10 for better performance and latest features.
-* Upgraded to latest Avalonia (v12) for improved UI framework capabilities.
-* Migrated to Azure.Messaging.ServiceBus for the latest Azure SDK.
-* Upgraded all dependencies to their latest versions.
+Since forking, most of the features above have been added or reworked. The fork also brings the migration to
+`Azure.Messaging.ServiceBus`, upgrades to .NET 10, Avalonia 12 and the latest dependencies, nullability and code
+quality fixes, developer experience improvements (editorconfig, better naming) and fixes for various bugs, including
+null reference exceptions, timeout issues and app state handling.
 
 For a full list of changes, see the git commit history.
