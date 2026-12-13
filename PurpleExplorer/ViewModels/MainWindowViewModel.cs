@@ -31,12 +31,9 @@ public class MainWindowViewModel : ViewModelBase
     private bool _isBusy;
     private bool _isRegex;
     private bool _showDlqOnly;
-    private bool _showQueuesWithMessages;
-    private bool _showTopicsWithMessages;
+    private bool _showEntriesWithMessages;
     private string? _messageTabHeader;
-    private string? _queueTabHeader;
     private string? _searchText;
-    private string? _topicTabHeader;
 
     public MainWindowViewModel()
     {
@@ -50,8 +47,7 @@ public class MainWindowViewModel : ViewModelBase
         Messages = [];
         DlqMessages = [];
         ConnectedServiceBuses = [];
-        FilteredTopicServiceBuses = [];
-        FilteredQueueServiceBuses = [];
+        FilteredServiceBuses = [];
         ConnectedServiceBuses.CollectionChanged += (_, _) =>
         {
             FilterTree();
@@ -79,8 +75,7 @@ public class MainWindowViewModel : ViewModelBase
                 x => x.IsBusy,
                 (connection, isBusy) => connection != null && !isBusy));
         ToggleShowDlqOnlyCommand = ReactiveCommand.Create(() => { ShowDlqOnly = !ShowDlqOnly; });
-        ToggleQueuesWithMessagesCommand = ReactiveCommand.CreateFromTask(() => ToggleMessageFilter(true));
-        ToggleTopicsWithMessagesCommand = ReactiveCommand.CreateFromTask(() => ToggleMessageFilter(false));
+        ToggleEntriesWithMessagesCommand = ReactiveCommand.CreateFromTask(ToggleMessageFilter);
         CreateSubscriptionCommand = ReactiveCommand.CreateFromTask(CreateSubscription, canExecuteTopicAction);
         DeleteSubscriptionCommand = ReactiveCommand.CreateFromTask(DeleteSubscription, canExecuteTopicAction);
         AddMessageCommand = ReactiveCommand.CreateFromTask(AddMessage, canExecuteQueueLevelAction);
@@ -103,8 +98,7 @@ public class MainWindowViewModel : ViewModelBase
     public ObservableCollection<Message> Messages { get; }
     public ObservableCollection<Message> DlqMessages { get; }
     private ObservableCollection<ServiceBusResource> ConnectedServiceBuses { get; }
-    public ObservableCollection<ServiceBusResource> FilteredTopicServiceBuses { get; }
-    public ObservableCollection<ServiceBusResource> FilteredQueueServiceBuses { get; }
+    public ObservableCollection<ServiceBusResource> FilteredServiceBuses { get; }
 
     /// <summary>The names of the namespaces in this window, or the app name while nothing is connected.</summary>
     public string Title
@@ -141,18 +135,6 @@ public class MainWindowViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _dlqTabHeader, value);
     }
 
-    public string? TopicTabHeader
-    {
-        get => _topicTabHeader;
-        set => this.RaiseAndSetIfChanged(ref _topicTabHeader, value);
-    }
-
-    public string? QueueTabHeader
-    {
-        get => _queueTabHeader;
-        set => this.RaiseAndSetIfChanged(ref _queueTabHeader, value);
-    }
-
     public string? SearchText
     {
         get => _searchText;
@@ -185,8 +167,7 @@ public class MainWindowViewModel : ViewModelBase
         }
     }
 
-    public bool ShowQueuesWithMessages => _showQueuesWithMessages;
-    public bool ShowTopicsWithMessages => _showTopicsWithMessages;
+    public bool ShowEntriesWithMessages => _showEntriesWithMessages;
 
     public ServiceBusSubscription? CurrentSubscription
     {
@@ -249,8 +230,7 @@ public class MainWindowViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> ConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleShowDlqOnlyCommand { get; }
-    public ReactiveCommand<Unit, Unit> ToggleQueuesWithMessagesCommand { get; }
-    public ReactiveCommand<Unit, Unit> ToggleTopicsWithMessagesCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleEntriesWithMessagesCommand { get; }
     public ReactiveCommand<Unit, Unit> CreateSubscriptionCommand { get; }
     public ReactiveCommand<Unit, Unit> DeleteSubscriptionCommand { get; }
     public ReactiveCommand<Unit, Unit> AddMessageCommand { get; }
@@ -493,24 +473,11 @@ public class MainWindowViewModel : ViewModelBase
             MessagesTabHeader = "Messages";
             DlqTabHeader = "Dead-letter";
         }
-
-        int topicCount = ConnectedServiceBuses.Sum(x => x.Topics.Count);
-        int queueCount = ConnectedServiceBuses.Sum(x => x.Queues.Count);
-        if (topicCount > 0 || queueCount > 0)
-        {
-            TopicTabHeader = $"Topics ({topicCount})";
-            QueueTabHeader = $"Queues ({queueCount})";
-        }
-        else
-        {
-            TopicTabHeader = "Topics";
-            QueueTabHeader = "Queues";
-        }
     }
 
     public void RefreshMessageFilterResults()
     {
-        if ((ShowQueuesWithMessages || ShowTopicsWithMessages) &&
+        if ((ShowEntriesWithMessages || ShowDlqOnly) &&
             SelectedServiceBusConnection is { } connection && FindConnectedServiceBus(connection) is { } resource)
             FilterServiceBus(resource);
     }
@@ -836,9 +803,9 @@ public class MainWindowViewModel : ViewModelBase
     private ServiceBusResource? FindConnectedServiceBus(ServiceBusConnectionString connection)
         => ConnectedServiceBuses.FirstOrDefault(resource => ReferenceEquals(resource.ConnectionString, connection));
 
-    private async Task ToggleMessageFilter(bool forQueues)
+    private async Task ToggleMessageFilter()
     {
-        bool enableFilter = !(forQueues ? ShowQueuesWithMessages : ShowTopicsWithMessages);
+        bool enableFilter = !ShowEntriesWithMessages;
         if (enableFilter && (!string.IsNullOrEmpty(SearchText) || ShowDlqOnly))
         {
             bool? clearFilters = await MessageBoxHelper.ConfirmClearingTreeFilters();
@@ -851,11 +818,7 @@ public class MainWindowViewModel : ViewModelBase
             }
         }
 
-        if (forQueues)
-            this.RaiseAndSetIfChanged(ref _showQueuesWithMessages, enableFilter, nameof(ShowQueuesWithMessages));
-        else
-            this.RaiseAndSetIfChanged(ref _showTopicsWithMessages, enableFilter, nameof(ShowTopicsWithMessages));
-
+        this.RaiseAndSetIfChanged(ref _showEntriesWithMessages, enableFilter, nameof(ShowEntriesWithMessages));
         FilterTree();
     }
 
@@ -865,20 +828,17 @@ public class MainWindowViewModel : ViewModelBase
             FilterServiceBus(serviceBusResource);
     }
 
-    private ServiceBusResource? FilterServiceBus(ServiceBusResource serviceBusResource)
+    private void FilterServiceBus(ServiceBusResource serviceBusResource)
     {
-        ServiceBusResource? topicResource = FilteredTopicServiceBuses.FirstOrDefault(resource
+        ServiceBusResource? visibleResource = FilteredServiceBuses.FirstOrDefault(resource
             => ReferenceEquals(resource.ConnectionString, serviceBusResource.ConnectionString));
-        ServiceBusResource? queueResource = FilteredQueueServiceBuses.FirstOrDefault(resource
-            => ReferenceEquals(resource.ConnectionString, serviceBusResource.ConnectionString));
-        ServiceBusResource filteredResource = topicResource ?? queueResource ?? new ServiceBusResource
+        ServiceBusResource filteredResource = visibleResource ?? new ServiceBusResource
         {
             Name = serviceBusResource.Name,
             CreatedTime = serviceBusResource.CreatedTime,
             ConnectionString = serviceBusResource.ConnectionString
         };
         bool resourceMatches = serviceBusResource.Name != null && Matches(serviceBusResource.Name);
-        var hasMatchingTopics = false;
         var visibleTopics = new List<ServiceBusTopic>();
 
         foreach (ServiceBusTopic topic in serviceBusResource.Topics)
@@ -889,8 +849,7 @@ public class MainWindowViewModel : ViewModelBase
                 .ToList();
             if (visibleSubscriptions.Count == 0 && (!topicMatches || ShowDlqOnly)) continue;
 
-            hasMatchingTopics = true;
-            if (ShowTopicsWithMessages &&
+            if (ShowEntriesWithMessages &&
                 !topic.Subscriptions.Any(subscription => subscription.MessageCount > 0)) continue;
 
             ServiceBusTopic filteredTopic = filteredResource.Topics.FirstOrDefault(item => item.Name == topic.Name)
@@ -902,37 +861,34 @@ public class MainWindowViewModel : ViewModelBase
             visibleTopics.Add(filteredTopic);
         }
 
-        List<ServiceBusQueue> matchingQueues = serviceBusResource.Queues.Where(queue =>
-                (resourceMatches || Matches(queue.Name)) && (!ShowDlqOnly || queue.DlqCount > 0))
+        List<ServiceBusQueue> visibleQueues = serviceBusResource.Queues.Where(queue =>
+                (resourceMatches || Matches(queue.Name)) &&
+                (!ShowDlqOnly || queue.DlqCount > 0) &&
+                (!ShowEntriesWithMessages || queue.MessageCount > 0))
             .ToList();
-        List<ServiceBusQueue> visibleQueues = ShowQueuesWithMessages
-            ? matchingQueues.Where(queue => queue.MessageCount > 0).ToList()
-            : matchingQueues;
         foreach (ServiceBusQueue queue in visibleQueues)
             queue.ServiceBus = filteredResource;
 
         UpdateTreeItems(filteredResource.Topics, visibleTopics, item => item.Name);
         UpdateTreeItems(filteredResource.Queues, visibleQueues, item => item.Name);
+        filteredResource.UpdateEntityCounts(serviceBusResource.Queues.Count, serviceBusResource.Topics.Count);
 
-        bool resourceVisible = hasMatchingTopics || matchingQueues.Count > 0 || (resourceMatches && !ShowDlqOnly);
-        bool showTopicResource = ShowTopicsWithMessages ? visibleTopics.Count > 0 : resourceVisible;
-        bool showQueueResource = ShowQueuesWithMessages ? visibleQueues.Count > 0 : resourceVisible;
-        SetTreeResourceVisibility(
-            FilteredTopicServiceBuses,
-            filteredResource,
-            topicResource != null,
-            showTopicResource);
-        SetTreeResourceVisibility(
-            FilteredQueueServiceBuses,
-            filteredResource,
-            queueResource != null,
-            showQueueResource);
+        bool isVisible = visibleTopics.Count > 0 || visibleQueues.Count > 0 ||
+                         (resourceMatches && !ShowDlqOnly && !ShowEntriesWithMessages);
+        SetTreeResourceVisibility(filteredResource, visibleResource != null, isVisible);
 
-        return showTopicResource || showQueueResource ? filteredResource : null;
+        if (ReferenceEquals(serviceBusResource.ConnectionString, SelectedServiceBusConnection) &&
+            (!isVisible ||
+             (CurrentQueue != null && !filteredResource.Queues.Contains(CurrentQueue)) ||
+             (CurrentTopic != null && !filteredResource.Topics.Contains(CurrentTopic)) ||
+             (CurrentSubscription != null && CurrentTopic?.Subscriptions.Contains(CurrentSubscription) != true)))
+        {
+            ClearAllSelections();
+            TreeSelectionInvalidated?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void SetTreeResourceVisibility(
-        ObservableCollection<ServiceBusResource> items,
         ServiceBusResource resource,
         bool wasVisible,
         bool isVisible)
@@ -941,15 +897,16 @@ public class MainWindowViewModel : ViewModelBase
 
         if (!isVisible)
         {
-            items.Remove(resource);
+            FilteredServiceBuses.Remove(resource);
             return;
         }
 
         int resourceIndex = ConnectedServiceBuses.IndexOf(resource);
         var insertIndex = 0;
-        while (insertIndex < items.Count && ConnectedServiceBuses.IndexOf(items[insertIndex]) < resourceIndex)
+        while (insertIndex < FilteredServiceBuses.Count &&
+               ConnectedServiceBuses.IndexOf(FilteredServiceBuses[insertIndex]) < resourceIndex)
             insertIndex++;
-        items.Insert(insertIndex, resource);
+        FilteredServiceBuses.Insert(insertIndex, resource);
     }
 
     // Keep existing tree items so Avalonia can retain their selection and expansion state.
@@ -1030,22 +987,9 @@ public class MainWindowViewModel : ViewModelBase
                         item => item.Name,
                         UpdateMessageCounts));
             UpdateTreeItems(serviceBusResource.Queues, queues, queue => queue.Name, UpdateMessageCounts);
-            ServiceBusResource? visibleResource = FilterServiceBus(serviceBusResource);
-            if (ReferenceEquals(connection, SelectedServiceBusConnection))
-            {
-                if (visibleResource == null ||
-                    (CurrentQueue != null && !visibleResource.Queues.Contains(CurrentQueue)) ||
-                    (CurrentTopic != null && !visibleResource.Topics.Contains(CurrentTopic)) ||
-                    (CurrentSubscription != null && CurrentTopic?.Subscriptions.Contains(CurrentSubscription) != true))
-                {
-                    ClearAllSelections();
-                    TreeSelectionInvalidated?.Invoke(this, EventArgs.Empty);
-                }
-                else if (CurrentMessageCollection != null)
-                {
-                    await FetchMessages();
-                }
-            }
+            FilterServiceBus(serviceBusResource);
+            if (ReferenceEquals(connection, SelectedServiceBusConnection) && CurrentMessageCollection != null)
+                await FetchMessages();
 
             RefreshTabHeaders();
             LoggingService.Log($"Refreshed Service Bus: {serviceBusResource.Name}");

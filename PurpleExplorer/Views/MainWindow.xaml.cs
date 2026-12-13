@@ -7,10 +7,8 @@ namespace PurpleExplorer.Views;
 
 public class MainWindow : Window
 {
-    private readonly MenuFlyout _topicFilterHistory;
-    private readonly MenuFlyout _queueFilterHistory;
-    private readonly ObservableCollection<MenuItem> _topicFilterItems = [];
-    private readonly ObservableCollection<MenuItem> _queueFilterItems = [];
+    private readonly MenuFlyout _treeFilterHistory;
+    private readonly ObservableCollection<MenuItem> _treeFilterItems = [];
 
     private MainWindowViewModel? _viewModel;
     private bool _isClearingSelection;
@@ -18,10 +16,8 @@ public class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _topicFilterHistory = (MenuFlyout)this.FindControl<DropDownButton>("TopicFilterHistoryButton")!.Flyout!;
-        _queueFilterHistory = (MenuFlyout)this.FindControl<DropDownButton>("QueueFilterHistoryButton")!.Flyout!;
-        _topicFilterHistory.ItemsSource = _topicFilterItems;
-        _queueFilterHistory.ItemsSource = _queueFilterItems;
+        _treeFilterHistory = (MenuFlyout)this.FindControl<DropDownButton>("TreeFilterHistoryButton")!.Flyout!;
+        _treeFilterHistory.ItemsSource = _treeFilterItems;
 #if DEBUG
         this.AttachDevTools();
 #endif
@@ -108,8 +104,7 @@ public class MainWindow : Window
         _isClearingSelection = true;
         try
         {
-            this.FindControl<TreeView>("TopicsTreeView")?.UnselectAll();
-            this.FindControl<TreeView>("QueuesTreeView")?.UnselectAll();
+            this.FindControl<TreeView>("NamespaceTree")?.UnselectAll();
         }
         finally
         {
@@ -147,16 +142,10 @@ public class MainWindow : Window
 
     private void RefreshTreeFilterHistory()
     {
-        PopulateTreeFilterMenu(_topicFilterHistory, _topicFilterItems);
-        PopulateTreeFilterMenu(_queueFilterHistory, _queueFilterItems);
-    }
-
-    private void PopulateTreeFilterMenu(MenuFlyout menu, ObservableCollection<MenuItem> items)
-    {
-        items.Clear();
+        _treeFilterItems.Clear();
         if (_viewModel is not { TreeFilterHistory.Count: > 0 } viewModel)
         {
-            items.Add(new MenuItem { Header = "No recent filters", IsEnabled = false });
+            _treeFilterItems.Add(new MenuItem { Header = "No recent filters", IsEnabled = false });
             return;
         }
 
@@ -165,11 +154,11 @@ public class MainWindow : Window
             var item = new MenuItem { Header = filter.Replace("_", "__"), MaxWidth = 400 };
             item.Click += (_, _) =>
             {
-                menu.Hide();
+                _treeFilterHistory.Hide();
                 viewModel.SearchText = filter;
                 viewModel.RememberTreeFilter();
             };
-            items.Add(item);
+            _treeFilterItems.Add(item);
         }
     }
 
@@ -218,39 +207,27 @@ public class MainWindow : Window
         if (DataContext is not MainWindowViewModel mainWindowViewModel) return;
         if (sender is not TreeView treeView) return;
 
-        _isClearingSelection = true;
-        ClearOtherSelections(treeView);
         mainWindowViewModel.ClearAllSelections();
-        _isClearingSelection = false;
-
-        object? selectedItem = treeView.SelectedItems.Count > 0 ? treeView.SelectedItems[0] : null;
-        if (selectedItem is ServiceBusResource selectedServiceBus)
-            mainWindowViewModel.SetSelectedServiceBus(selectedServiceBus);
-
-        if (selectedItem is ServiceBusSubscription selectedSubscription)
+        switch (treeView.SelectedItem)
         {
-            mainWindowViewModel.SetSelectedSubscription(selectedSubscription);
-            await mainWindowViewModel.FetchMessages();
-            mainWindowViewModel.RefreshTabHeaders();
+            case ServiceBusResource serviceBus:
+                mainWindowViewModel.SetSelectedServiceBus(serviceBus);
+                break;
+            case ServiceBusEntityGroup group:
+                mainWindowViewModel.SetSelectedServiceBus(group.ServiceBus);
+                break;
+            case ServiceBusTopic topic:
+                mainWindowViewModel.SetSelectedTopic(topic);
+                break;
+            case ServiceBusSubscription subscription:
+                mainWindowViewModel.SetSelectedSubscription(subscription);
+                await mainWindowViewModel.FetchMessages();
+                break;
+            case ServiceBusQueue queue:
+                mainWindowViewModel.SetSelectedQueue(queue);
+                await mainWindowViewModel.FetchMessages();
+                break;
         }
-
-        if (selectedItem is ServiceBusTopic selectedTopic) mainWindowViewModel.SetSelectedTopic(selectedTopic);
-
-        if (selectedItem is ServiceBusQueue selectedQueue)
-        {
-            mainWindowViewModel.SetSelectedQueue(selectedQueue);
-            await mainWindowViewModel.FetchMessages();
-            mainWindowViewModel.RefreshTabHeaders();
-        }
-    }
-
-    private void ClearOtherSelections(TreeView currentTreeView)
-    {
-        var tvQueues = this.FindControl<TreeView>("QueuesTreeView");
-        var tvTopics = this.FindControl<TreeView>("TopicsTreeView");
-        if (currentTreeView == tvQueues) tvTopics?.UnselectAll();
-
-        if (currentTreeView == tvTopics) tvQueues?.UnselectAll();
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

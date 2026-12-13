@@ -30,8 +30,7 @@ public static class MessageBoxHelper
             new MessageBoxCustomParams
             {
                 ContentTitle = "Apply message filter",
-                ContentMessage = "Clear the existing filters or keep them applied? " +
-                                 "Tree search and Show Dead-letters are shared by both trees.",
+                ContentMessage = "Clear the existing filters or keep them applied?",
                 ButtonDefinitions =
                 [
                     new ButtonDefinition { Name = clearFilters },
