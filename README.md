@@ -28,7 +28,7 @@ Purple Explorer is a cross-platform desktop application built with modern .NET v
 
 ### Entities
 
-- View queues, topics and subscriptions
+- View queues, topics and subscriptions. Indicators for queues and subs with dead-letter messages or no messages.
 - **Tree filter** — filter the tree view of queues, topics and subscriptions
 - **Subscription management** — create and delete topic subscriptions
 
