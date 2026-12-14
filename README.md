@@ -101,6 +101,28 @@ Every operation works against this in-memory data, nothing goes to Azure.
 **Connect** accepts any text as a connection string and opens another sample namespace.
 Changes are discarded on exit.
 
+When started with `--demo`, the app always uses the default settings and never reads or writes the settings file,
+so it shows the defaults and leaves your saved settings untouched.
+Connecting with the `demo` connection string in a normal run still saves settings as usual.
+
+### Where settings are saved
+
+Settings, saved connection strings and saved messages are stored in `appstate.json`
+(with a previous copy in `appstate.json.backup`) in a `PurpleExplorer` folder
+under the user's application data folder (.NET's `Environment.SpecialFolder.ApplicationData`):
+
+| OS      | Path                                                                                                 |
+|---------|------------------------------------------------------------------------------------------------------|
+| Windows | `%APPDATA%\PurpleExplorer\appstate.json` (`C:\Users\<user>\AppData\Roaming\...`)                     |
+| macOS   | `~/Library/Application Support/PurpleExplorer/appstate.json`                                         |
+| Linux   | `$XDG_CONFIG_HOME/PurpleExplorer/appstate.json`, by default `~/.config/PurpleExplorer/appstate.json` |
+
+Earlier versions saved `appstate.json` in the current directory.
+On startup, if such a file (or its `.backup`) exists and there is none in the folder above yet, the app offers to move
+it there.
+If you decline, the app starts with a new, empty settings file and leaves the old file where it is.
+Closing the dialog without choosing exits the app and changes nothing, so the offer comes back on the next start.
+
 ## About this fork
 
 This repository is a fork of the original [PurpleExplorer](https://github.com/telstrapurple/PurpleExplorer) project,

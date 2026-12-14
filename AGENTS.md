@@ -35,7 +35,7 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
 - **TopicHelper / QueueHelper**: These classes wrap the Azure Service Bus SDK. They handle the low-level details of connecting to Azure, peeking messages, and performing management operations.
 
 ### State Management
-- **AppState**: The application state is persisted in `appstate.json` (located in the project root or the executable directory). It stores saved connection strings, saved messages, and user settings.
+- **AppState**: The application state is persisted in `appstate.json` (located under `SpecialFolder.ApplicationData`/PurpleExplorer, see `Services/AppStateLocation.cs` and the README; `--demo` uses `TransientSuspensionDriver` and never reads or writes it). It stores saved connection strings, saved messages, and user settings.
 - **NewtonSoftJsonSuspensionDriver**: Handles the serialization and deserialization of the application state.
 
 ## Important Notes for Agents

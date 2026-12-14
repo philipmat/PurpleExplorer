@@ -16,23 +16,127 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        var appStatePath = "appstate.json";
-        /* probably fixed with d009705, but leaving this here as a workaround if it shows up again
-        if (!File.Exists(appStatePath))
-        {
-            if (File.Exists("appstate.json.backup"))
-            {
-               File.Copy("appstate.json.backup", "appstate.json");
-            }
-            else
-            {
-                File.Create(appStatePath).Close();
-            }
-        }
-        //*/
+        // --demo sends every connection to the in-memory demo; otherwise only the "demo" connection string does.
+        bool isDemoMode = ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } &&
+                          args.Contains(DemoServiceBus.CommandLineSwitch, StringComparer.OrdinalIgnoreCase);
 
+        // A state file left in the current directory by an earlier version is offered for migration before anything
+        // loads, so the rest of startup reads the state from the application data folder.
+        if (!isDemoMode &&
+            ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop &&
+            AppStateLocation.IsLegacyMigrationAvailable())
+            _ = OfferLegacyAppStateMigrationThenInitialize(desktop);
+        else
+            InitializeApplication(isDemoMode);
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private async Task OfferLegacyAppStateMigrationThenInitialize(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        // The dialog is the only window at this point; keep the app alive when it closes.
+        ShutdownMode shutdownMode = desktop.ShutdownMode;
+        desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            switch (await MessageBoxHelper.ConfirmMovingLegacyAppState(AppStateLocation.LegacyFilePath, AppStateLocation.FilePath))
+            {
+                case true:
+                    await MoveLegacyAppState();
+                    break;
+                case false:
+                    // Record the choice right away, so the offer does not come back if the app exits uncleanly.
+                    CreateEmptyAppStateFile();
+                    break;
+                default:
+                    // Closed without a choice (or the app is quitting): leave both locations untouched and exit.
+                    desktop.Shutdown();
+                    return;
+            }
+
+            InitializeApplication(isDemoMode: false);
+            desktop.MainWindow?.Show();
+        }
+        catch (Exception ex)
+        {
+            // This task is not awaited; without this, a failure would leave the app running with no window.
+            Console.WriteLine($"Error during startup: {ex}");
+            try
+            {
+                await MessageBoxHelper.ShowStartupError($"PurpleExplorer could not start:\n{ex.Message}");
+            }
+            catch (Exception dialogEx)
+            {
+                Console.WriteLine($"Error showing the startup error: {dialogEx.Message}");
+            }
+
+            desktop.Shutdown(1);
+        }
+        finally
+        {
+            desktop.ShutdownMode = shutdownMode;
+        }
+    }
+
+    private static async Task MoveLegacyAppState()
+    {
+        try
+        {
+            AppStateLocation.MoveLegacyFile();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error moving {AppStateLocation.LegacyFilePath}: {ex.Message}");
+            // A partial move (e.g. the backup failed, or a cross-volume move copied but could not delete) still leaves
+            // a usable state file in the application data folder.
+            string outcome = File.Exists(AppStateLocation.FilePath)
+                ? $"The settings file was copied to {AppStateLocation.FilePath} and is used from there; " +
+                  "remove any leftover files from the current directory yourself."
+                : "PurpleExplorer starts with a new, empty settings file. " +
+                  $"Your existing settings are still in {AppStateLocation.LegacyFilePath}; move it to " +
+                  $"{AppStateLocation.FilePath} while PurpleExplorer is closed to use them.";
+            await MessageBoxHelper.ShowStartupError(
+                $"Could not move {AppStateLocation.LegacyFilePath} to {AppStateLocation.FilePath}:\n{ex.Message}\n\n{outcome}");
+        }
+    }
+
+    private static void CreateEmptyAppStateFile()
+    {
+        try
+        {
+            AppStateLocation.EnsureFolderExists();
+            new NewtonsoftJsonSuspensionDriver(AppStateLocation.FilePath).SaveState(new AppState()).Wait();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error creating {AppStateLocation.FilePath}: {ex.Message}");
+        }
+    }
+
+    private void InitializeApplication(bool isDemoMode)
+    {
         AutoSuspendHelper suspension = new(ApplicationLifetime!);
-        var suspensionDriver = new NewtonsoftJsonSuspensionDriver(appStatePath);
+        ISuspensionDriver suspensionDriver;
+        if (isDemoMode)
+        {
+            // Demo mode shows the default settings and never overwrites the user's state file.
+            suspensionDriver = new TransientSuspensionDriver();
+        }
+        else
+        {
+            try
+            {
+                AppStateLocation.EnsureFolderExists();
+            }
+            catch (Exception ex)
+            {
+                // Like other load/save failures, this is not fatal: the app runs with defaults and save errors are logged.
+                Console.WriteLine($"Error creating the folder for {AppStateLocation.FilePath}: {ex.Message}");
+            }
+
+            suspensionDriver = new NewtonsoftJsonSuspensionDriver(AppStateLocation.FilePath);
+        }
+
         RxApp.SuspensionHost.CreateNewAppState = () => new AppState();
         RxApp.SuspensionHost.SetupDefaultSuspendResume(suspensionDriver);
         suspension.OnFrameworkInitializationCompleted();
@@ -62,9 +166,6 @@ public class App : Application
             .Subscribe();
         var appViewModel = new AppViewModel(state);
         Locator.CurrentMutable.RegisterConstant(appViewModel);
-        // --demo sends every connection to the in-memory demo; otherwise only the "demo" connection string does.
-        bool isDemoMode = ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } &&
-                          args.Contains(DemoServiceBus.CommandLineSwitch, StringComparer.OrdinalIgnoreCase);
         var demoServiceBus = new DemoServiceBus();
         if (isDemoMode)
         {
@@ -121,7 +222,5 @@ public class App : Application
                 await mainWindowViewModel.Connect(startupConnection);
             }
         }
-
-        base.OnFrameworkInitializationCompleted();
     }
 }
