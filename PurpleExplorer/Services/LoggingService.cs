@@ -1,6 +1,4 @@
-﻿using System;
-using System.Text;
-using ReactiveUI;
+﻿using System.Text;
 
 namespace PurpleExplorer.Services;
 
@@ -12,7 +10,11 @@ public class LoggingService : ReactiveObject, ILoggingService
 
     public void Log(string message)
     {
-        _log.Insert(0, "[" + DateTime.Now.ToString("dd/MM/yyyy hh:mm:ss tt") + "] " + message + "\n");
+        if (_log.Length > 0)
+        {
+            _log.Append("\n");
+        }
+        _log.Append($"[{DateTime.Now:s}] {message}");
         this.RaisePropertyChanged(nameof(Logs));
     }
 }

@@ -1,9 +1,4 @@
-using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
 
 namespace PurpleExplorer.Views;
 
@@ -72,7 +67,7 @@ public class AddMessageWindow : Window
         dataContext.Message = selectedMessage.Message;
         dataContext.Title = selectedMessage.Title;
         dataContext.ApplicationProperties.Clear();
-        foreach (var prop in selectedMessage.ApplicationProperties)
+        foreach (ApplicationProperty prop in selectedMessage.ApplicationProperties)
             dataContext.ApplicationProperties.Add(new ApplicationProperty { Key = prop.Key, Value = prop.Value });
     }
 

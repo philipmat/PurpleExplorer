@@ -1,5 +1,3 @@
-using Azure.Messaging.ServiceBus.Administration;
-
 namespace PurpleExplorer.Models;
 
 public class ServiceBusQueue(QueueRuntimeProperties runtimeInfo) : MessageCollection(

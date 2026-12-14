@@ -1,9 +1,4 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using Avalonia;
 using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -27,13 +22,14 @@ internal sealed class SubscriptionDialog : Window
         content.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
         if (input != null)
             content.Children.Add(input);
-        content.Children.Add(new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Spacing = 8,
-            Children = { CancelButton, ActionButton }
-        });
+        content.Children.Add(
+            new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Spacing = 8,
+                Children = { CancelButton, ActionButton }
+            });
         Content = content;
     }
 
@@ -45,7 +41,10 @@ internal sealed class SubscriptionDialog : Window
         var name = new TextBox { Text = prefix + topicName + suffix };
         AutomationProperties.SetName(name, "Subscription name");
         var dialog = new SubscriptionDialog(
-            "Create new subscription", $"Enter a name for the new subscription on '{topicName}'.", "Create", name);
+            "Create new subscription",
+            $"Enter a name for the new subscription on '{topicName}'.",
+            "Create",
+            name);
 
         dialog.ActionButton.IsDefault = true;
         dialog.ActionButton.IsEnabled = !string.IsNullOrWhiteSpace(name.Text);
@@ -61,7 +60,7 @@ internal sealed class SubscriptionDialog : Window
             name.SelectionStart = prefix.Length;
             name.SelectionEnd = prefix.Length + topicName.Length;
         };
-        return dialog.ShowForMainWindow();
+        return dialog.ShowForOwner();
     }
 
     public static Task<string?> ChooseSubscription(string topicName, IReadOnlyList<string> subscriptionNames)
@@ -74,30 +73,34 @@ internal sealed class SubscriptionDialog : Window
         };
         AutomationProperties.SetName(subscriptions, "Subscription");
         var dialog = new SubscriptionDialog(
-            "Delete subscription", $"Choose the subscription to delete from '{topicName}'.", "Delete", subscriptions);
+            "Delete subscription",
+            $"Choose the subscription to delete from '{topicName}'.",
+            "Delete",
+            subscriptions);
 
         dialog.ActionButton.IsEnabled = false;
         subscriptions.SelectionChanged += (_, _) => dialog.ActionButton.IsEnabled = subscriptions.SelectedItem != null;
         dialog.ActionButton.Click += (_, _) => dialog.Close(subscriptions.SelectedItem);
         dialog.Opened += (_, _) => subscriptions.Focus();
-        return dialog.ShowForMainWindow();
+        return dialog.ShowForOwner();
     }
 
     public static async Task<bool> ConfirmDeletion(string namespaceName, string topicName, string subscriptionName)
     {
-        var dialog = new SubscriptionDialog("Delete subscription",
+        var dialog = new SubscriptionDialog(
+            "Delete subscription",
             $"Delete subscription '{subscriptionName}' from topic '{topicName}' on '{namespaceName}'? This also deletes its messages.",
             "Delete");
 
         dialog.CancelButton.IsDefault = true;
         dialog.Opened += (_, _) => dialog.CancelButton.Focus();
         dialog.ActionButton.Click += (_, _) => dialog.Close(subscriptionName);
-        return await dialog.ShowForMainWindow() != null;
+        return await dialog.ShowForOwner() != null;
     }
 
-    private Task<string?> ShowForMainWindow()
+    private Task<string?> ShowForOwner()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        if (WindowHelper.GetDialogOwner() is { } owner)
             return ShowDialog<string?>(owner);
 
         return Task.FromResult<string?>(null);

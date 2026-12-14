@@ -1,8 +1,4 @@
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
 using DynamicData;
-using ReactiveUI;
 
 namespace PurpleExplorer.Models;
 
@@ -34,14 +30,27 @@ public abstract class MessageCollection : ReactiveObject
     public long MessageCount
     {
         get => _messageCount;
-        set => this.RaiseAndSetIfChanged(ref _messageCount, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _messageCount, value);
+            this.RaisePropertyChanged(nameof(IsEmpty));
+        }
     }
 
     public long DlqCount
     {
         get => _dlqCount;
-        set => this.RaiseAndSetIfChanged(ref _dlqCount, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _dlqCount, value);
+            this.RaisePropertyChanged(nameof(HasDlqMessages));
+            this.RaisePropertyChanged(nameof(IsEmpty));
+        }
     }
+
+    public bool HasDlqMessages => DlqCount > 0;
+
+    public bool IsEmpty => MessageCount == 0 && DlqCount == 0;
 
     public void AddMessages(IEnumerable<Message> messages) => Messages.AddRange(messages);
 

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace PurpleExplorer.Models;
 
 public class SavedMessage

@@ -8,7 +8,7 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
 ## Tech Stack
 - **Framework:** [Avalonia UI](https://avaloniaui.net/) (Cross-platform UI framework for .NET)
 - **Pattern:** MVVM (Model-View-ViewModel) using [ReactiveUI](https://www.reactiveui.net/)
-- **Runtime:** .NET 8.0
+- **Runtime:** .NET 10.0
 - **Azure SDK:** `Azure.Messaging.ServiceBus`
 
 ## Project Structure
@@ -35,7 +35,7 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
 - **TopicHelper / QueueHelper**: These classes wrap the Azure Service Bus SDK. They handle the low-level details of connecting to Azure, peeking messages, and performing management operations.
 
 ### State Management
-- **AppState**: The application state is persisted in `appstate.json` (located in the project root or the executable directory). It stores saved connection strings, saved messages, and user settings.
+- **AppState**: The application state is persisted in `appstate.json` (located under `SpecialFolder.ApplicationData`/PurpleExplorer, see `Services/AppStateLocation.cs` and the README; `--demo` uses `TransientSuspensionDriver` and never reads or writes it). It stores saved connection strings, saved messages, and user settings.
 - **NewtonSoftJsonSuspensionDriver**: Handles the serialization and deserialization of the application state.
 
 ## Important Notes for Agents
@@ -45,7 +45,12 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
 
 ## Development Workflow
 - **Running the app:** Use `dotnet run --project PurpleExplorer/PurpleExplorer.csproj`.
+- **Demo mode:** Append `-- --demo` to run against in-memory sample data instead of Azure, or connect with the
+  connection string `demo` in a normal run. `Helpers/Demo/` holds `DemoTopicHelper`/`DemoQueueHelper`, which
+  implement `ITopicHelper`/`IQueueHelper` over `DemoServiceBus`, and the `DemoAware*Helper` classes that route the
+  `demo` connection to them; keep all four in step when the helper interfaces change.
 - **Building:** `dotnet build`.
+- **Settings:** Prefer enumerated settings with explicit choices over boolean settings.
 - **Formatting:** Follow the existing C# coding style (standard .NET conventions).
     - **Order of class members**: The order of class members should follow a logical sequence, starting with fields (constants, then readonly, then instance),
       then constructors, followed by properties, and finally methods.  

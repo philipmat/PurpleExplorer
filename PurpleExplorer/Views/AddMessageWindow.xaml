@@ -48,9 +48,11 @@
                     </MultiBinding>
                 </Button.IsEnabled>
             </Button>
-            <TextBox Grid.Column="2" Height="30" MinWidth="200" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+            <TextBox Grid.Column="2" Height="30" MinWidth="200" HorizontalAlignment="Stretch"
+                     VerticalAlignment="Center"
                      IsEnabled="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                     TextWrapping="Wrap" Text="{Binding Path=Title, Mode=TwoWay}" PlaceholderText="Save message with title:" />
+                     TextWrapping="Wrap" Text="{Binding Path=Title, Mode=TwoWay}"
+                     PlaceholderText="Save message with title:" />
         </Grid>
 
         <!-- Application Properties label -->
