@@ -30,12 +30,14 @@ public interface ITopicHelper
     public Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string topic,
-        string subscription);
+        string subscription,
+        bool retrieveAll = false);
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
-        string subscriptionName);
+        string subscriptionName,
+        bool retrieveAll = false);
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content);
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, AzureMessage message);

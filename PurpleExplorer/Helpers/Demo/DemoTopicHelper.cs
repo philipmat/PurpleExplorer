@@ -64,21 +64,30 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
     public Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string topic,
-        string subscription) =>
+        string subscription,
+        bool retrieveAll = false) =>
         serviceBus.ExecuteAsync(
             connectionString,
-            demoNamespace =>
-                demoNamespace.GetSubscription(topic, subscription).Peek(true, appSettings.TopicMessageFetchCount));
+            demoNamespace => demoNamespace
+                .GetSubscription(topic, subscription)
+                .Peek(
+                    true,
+                    retrieveAll ? null : appSettings.TopicMessageFetchCount,
+                    appSettings.MessageFetchOrder));
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
-        string subscriptionName) =>
+        string subscriptionName,
+        bool retrieveAll = false) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace => demoNamespace
                 .GetSubscription(topicName, subscriptionName)
-                .Peek(false, appSettings.TopicMessageFetchCount));
+                .Peek(
+                    false,
+                    retrieveAll ? null : appSettings.TopicMessageFetchCount,
+                    appSettings.MessageFetchOrder));
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content) =>
         SendMessage(connectionString, topicPath, new AzureMessage(content));

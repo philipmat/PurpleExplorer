@@ -21,11 +21,17 @@ public class DemoAwareQueueHelper(IQueueHelper azureHelper, IQueueHelper demoHel
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, AzureMessage message) =>
         For(connectionString).SendMessage(connectionString, topicPath, message);
 
-    public Task<IList<Message>> GetMessages(ServiceBusConnectionString connectionString, string queueName) =>
-        For(connectionString).GetMessages(connectionString, queueName);
+    public Task<IList<Message>> GetMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false) =>
+        For(connectionString).GetMessages(connectionString, queueName, retrieveAll);
 
-    public Task<IList<Message>> GetDlqMessages(ServiceBusConnectionString connectionString, string queueName) =>
-        For(connectionString).GetDlqMessages(connectionString, queueName);
+    public Task<IList<Message>> GetDlqMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false) =>
+        For(connectionString).GetDlqMessages(connectionString, queueName, retrieveAll);
 
     public Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
         For(connectionString).DeadletterMessage(connectionString, queue, message);

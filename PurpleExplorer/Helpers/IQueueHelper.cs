@@ -9,8 +9,17 @@ public interface IQueueHelper
     Task<ServiceBusQueue> GetQueue(ServiceBusConnectionString connectionString, string queuePath);
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content);
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, AzureMessage message);
-    Task<IList<Message>> GetMessages(ServiceBusConnectionString connectionString, string queueName);
-    Task<IList<Message>> GetDlqMessages(ServiceBusConnectionString connectionString, string queueName);
+
+    Task<IList<Message>> GetMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false);
+
+    Task<IList<Message>> GetDlqMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false);
+
     Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message);
 
     Task DeleteMessage(

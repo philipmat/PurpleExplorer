@@ -27,8 +27,18 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
     public void EnqueueDeadLetter(DemoMessage message, DateTimeOffset enqueuedTime) =>
         _deadLetterMessages.Add(Stamp(message, enqueuedTime));
 
-    public IList<Message> Peek(bool isDlq, int maxCount) =>
-        Messages(isDlq).Take(maxCount).Select(message => message.ToMessage(isDlq)).ToList();
+    public IList<Message> Peek(bool isDlq, int? maxCount, MessageFetchOrder order)
+    {
+        IEnumerable<DemoMessage> messages = Messages(isDlq);
+        if (maxCount == null || order == MessageFetchOrder.MostRecent)
+            messages = messages.OrderByDescending(message => message.EnqueuedTime)
+                .ThenByDescending(message => message.SequenceNumber);
+
+        if (maxCount is int limit)
+            messages = messages.Take(limit);
+
+        return messages.Select(message => message.ToMessage(isDlq)).ToList();
+    }
 
     public void Remove(bool isDlq, long sequenceNumber)
     {

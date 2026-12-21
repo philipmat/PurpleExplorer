@@ -26,17 +26,31 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
             demoNamespace =>
                 demoNamespace.GetQueue(queueName).Enqueue(DemoMessage.FromAzureMessage(message)));
 
-    public Task<IList<Message>> GetMessages(ServiceBusConnectionString connectionString, string queueName) =>
+    public Task<IList<Message>> GetMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false) =>
         serviceBus.ExecuteAsync(
             connectionString,
-            demoNamespace =>
-                demoNamespace.GetQueue(queueName).Peek(false, appSettings.QueueMessageFetchCount));
+            demoNamespace => demoNamespace
+                .GetQueue(queueName)
+                .Peek(
+                    false,
+                    retrieveAll ? null : appSettings.QueueMessageFetchCount,
+                    appSettings.MessageFetchOrder));
 
-    public Task<IList<Message>> GetDlqMessages(ServiceBusConnectionString connectionString, string queueName) =>
+    public Task<IList<Message>> GetDlqMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false) =>
         serviceBus.ExecuteAsync(
             connectionString,
-            demoNamespace =>
-                demoNamespace.GetQueue(queueName).Peek(true, appSettings.QueueMessageFetchCount));
+            demoNamespace => demoNamespace
+                .GetQueue(queueName)
+                .Peek(
+                    true,
+                    retrieveAll ? null : appSettings.QueueMessageFetchCount,
+                    appSettings.MessageFetchOrder));
 
     public Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
         serviceBus.ExecuteAsync(
