@@ -41,14 +41,16 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
     public Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string topic,
-        string subscription) =>
-        For(connectionString).GetDlqMessages(connectionString, topic, subscription);
+        string subscription,
+        bool retrieveAll = false) =>
+        For(connectionString).GetDlqMessages(connectionString, topic, subscription, retrieveAll);
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
-        string subscriptionName) =>
-        For(connectionString).GetMessagesBySubscription(connectionString, topicName, subscriptionName);
+        string subscriptionName,
+        bool retrieveAll = false) =>
+        For(connectionString).GetMessagesBySubscription(connectionString, topicName, subscriptionName, retrieveAll);
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content) =>
         For(connectionString).SendMessage(connectionString, topicPath, content);

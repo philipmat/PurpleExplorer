@@ -46,10 +46,11 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
     public async Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
-        string subscriptionName)
+        string subscriptionName,
+        bool retrieveAll = false)
     {
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? messageReceiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             topicName,
             subscriptionName,
             new ServiceBusReceiverOptions
@@ -57,48 +58,51 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 ReceiveMode = ServiceBusReceiveMode.PeekLock
             });
 
-        IReadOnlyList<ServiceBusReceivedMessage> subscriptionMessages = new List<ServiceBusReceivedMessage>();
         try
         {
-            subscriptionMessages = await messageReceiver.PeekMessagesAsync(appSettings.TopicMessageFetchCount);
+            return await PeekMessages(
+                receiver,
+                retrieveAll ? null : appSettings.TopicMessageFetchCount,
+                appSettings.MessageFetchOrder,
+                isDlq: false);
         }
-        catch (ServiceBusException ex)
+        catch (ServiceBusException ex) when (!retrieveAll)
         {
             Console.WriteLine($"Error trying to get messages for {topicName} / {subscriptionName}:\n{ex}");
+            return [];
         }
-
-        List<Message> result = subscriptionMessages.Select(message => new Message(message, false)).ToList();
-        return result;
     }
 
     public async Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string topic,
-        string subscription)
+        string subscription,
+        bool retrieveAll = false)
     {
         var path = $"{topic}/Subscriptions/{subscription}";
         var deadLetterPath = $"{path}/$DeadLetterQueue";
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             deadLetterPath,
             new ServiceBusReceiverOptions
             {
                 ReceiveMode = ServiceBusReceiveMode.PeekLock
             });
 
-        IReadOnlyList<ServiceBusReceivedMessage> receivedMessages = new List<ServiceBusReceivedMessage>();
         try
         {
-            receivedMessages = await receiver.PeekMessagesAsync(appSettings.TopicMessageFetchCount);
+            return await PeekMessages(
+                receiver,
+                retrieveAll ? null : appSettings.TopicMessageFetchCount,
+                appSettings.MessageFetchOrder,
+                isDlq: true);
         }
-        catch (ServiceBusException ex)
+        catch (ServiceBusException ex) when (!retrieveAll)
         {
-            Console.WriteLine($"Error trying to get DQL messages for {topic} / {subscription}:\n{ex}");
+            Console.WriteLine($"Error trying to get DLQ messages for {topic} / {subscription}:\n{ex}");
+            return [];
         }
-
-        List<Message> result = receivedMessages.Select(message => new Message(message, true)).ToList();
-        return result;
     }
 
     public async Task<NamespaceProperties> GetNamespaceInfo(ServiceBusConnectionString connectionString)

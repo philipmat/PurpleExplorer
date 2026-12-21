@@ -52,6 +52,49 @@ public abstract class BaseHelper
         return new ServiceBusClient(messagingConnectionString);
     }
 
+    protected static async Task<IList<Message>> PeekMessages(
+        ServiceBusReceiver receiver,
+        int? maxCount,
+        MessageFetchOrder order,
+        bool isDlq)
+    {
+        if (maxCount <= 0) return [];
+        if (maxCount is int earliestCount && order != MessageFetchOrder.MostRecent)
+            return await PeekEarliestMessages(receiver, earliestCount, isDlq);
+
+        var allMessages = new List<ServiceBusReceivedMessage>();
+        var newest = new PriorityQueue<ServiceBusReceivedMessage, (DateTimeOffset, long)>();
+        while (true)
+        {
+            // Repeated calls on the same receiver continue its browse. A short page can still have successors.
+            IReadOnlyList<ServiceBusReceivedMessage> page = await receiver.PeekMessagesAsync(MaxRequestItemsPerPage);
+            if (page.Count == 0) break;
+
+            if (maxCount is not int limit)
+            {
+                allMessages.AddRange(page);
+                continue;
+            }
+
+            foreach (ServiceBusReceivedMessage message in page)
+            {
+                var priority = (message.EnqueuedTime, message.SequenceNumber);
+                if (newest.Count < limit)
+                    newest.Enqueue(message, priority);
+                else
+                    newest.EnqueueDequeue(message, priority);
+            }
+        }
+
+        IEnumerable<ServiceBusReceivedMessage> messages = maxCount.HasValue
+            ? newest.UnorderedItems.Select(item => item.Element)
+            : allMessages;
+        return messages.OrderByDescending(message => message.EnqueuedTime)
+            .ThenByDescending(message => message.SequenceNumber)
+            .Select(message => new Message(message, isDlq))
+            .ToList();
+    }
+
     protected async Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string path,
@@ -132,6 +175,24 @@ public abstract class BaseHelper
         }
 
         return sentCount;
+    }
+
+    private static async Task<IList<Message>> PeekEarliestMessages(
+        ServiceBusReceiver receiver,
+        int maxCount,
+        bool isDlq)
+    {
+        var messages = new List<Message>();
+        while (messages.Count < maxCount)
+        {
+            int pageSize = Math.Min(MaxRequestItemsPerPage, maxCount - messages.Count);
+            IReadOnlyList<ServiceBusReceivedMessage> page = await receiver.PeekMessagesAsync(pageSize);
+            if (page.Count == 0) break;
+
+            messages.AddRange(page.Select(message => new Message(message, isDlq)));
+        }
+
+        return messages;
     }
 
     private string GetManagementConnectionString(string? connectionString)

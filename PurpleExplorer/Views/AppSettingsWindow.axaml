@@ -323,10 +323,23 @@
                                                        Value="{Binding AppSettings.TopicMessageFetchCount}" />
                                     </Grid>
                                 </Border>
+                                <Border Classes="row">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock x:Name="MessageFetchOrderLabel" Text="Message fetch order" />
+                                        <ComboBox Grid.Column="1" Classes="value"
+                                                  AutomationProperties.LabeledBy="{Binding #MessageFetchOrderLabel}"
+                                                  ItemsSource="{x:Static views:AppSettingsWindow.MessageFetchOrderOptions}"
+                                                  DisplayMemberBinding="{Binding Value}"
+                                                  SelectedValueBinding="{Binding Key}"
+                                                  SelectedValue="{Binding AppSettings.MessageFetchOrder, Mode=TwoWay}" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Border>
                         <TextBlock Classes="footnote"
-                                   Text="Also used as the batch size when deleting, resubmitting, purging, or transferring messages." />
+                                   Text="The message counts also set the batch size when deleting, resubmitting, purging, or transferring messages." />
+                        <TextBlock Classes="footnote"
+                                   Text="Most Recent is slower because Azure Service Bus browses forward. PurpleExplorer scans all available messages to find the newest ones." />
                     </StackPanel>
 
                     <!-- Message content -->

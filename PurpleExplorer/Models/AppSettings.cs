@@ -15,6 +15,7 @@ public class AppSettings : INotifyPropertyChanged
     private int _queueMessageFetchCount = 100;
     private int _topicListFetchCount = 100;
     private int _topicMessageFetchCount = 100;
+    private MessageFetchOrder _messageFetchOrder = MessageFetchOrder.Earliest;
     private double _topicListWidth = 400;
     private string _newSubscriptionPrefix = "test-";
     private string _newSubscriptionSuffix = string.Empty;
@@ -88,6 +89,12 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _topicMessageFetchCount;
         set => SetField(ref _topicMessageFetchCount, value);
+    }
+
+    public MessageFetchOrder MessageFetchOrder
+    {
+        get => _messageFetchOrder;
+        set => SetField(ref _messageFetchOrder, value);
     }
 
     public double TopicListWidth

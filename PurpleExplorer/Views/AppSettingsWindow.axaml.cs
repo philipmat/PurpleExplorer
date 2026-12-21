@@ -18,6 +18,12 @@ public partial class AppSettingsWindow : Window
         new(ScrollbarPreference.FullSize, "Full size")
     ];
 
+    public static IReadOnlyList<KeyValuePair<MessageFetchOrder, string>> MessageFetchOrderOptions { get; } =
+    [
+        new(MessageFetchOrder.Earliest, "From Beginning"),
+        new(MessageFetchOrder.MostRecent, "Most Recent")
+    ];
+
     public static IReadOnlyList<KeyValuePair<MessageContentFormat, string>> MessageContentFormatOptions { get; } =
     [
         new(MessageContentFormat.Json, "JSON"),

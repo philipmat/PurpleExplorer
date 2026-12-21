@@ -255,14 +255,17 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         {
             ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
                 "Resubmitting edited message",
-                $"The message {CurrentMessage.MessageId} will be resubmitted with the edited content and removed from the dead-letter queue. " +
-                "The original content will not be kept. Continue?");
+                $"""
+                 The message {CurrentMessage.MessageId} will be resubmitted with the edited content and removed from the dead-letter queue.
+                 The original content will not be kept. Continue?
+                 """);
             if (buttonResult != ButtonResult.Yes) return;
         }
 
-        _loggingService.Log(body is null
-            ? $"Resending DLQ message: {CurrentMessage.MessageId}"
-            : $"Resending DLQ message with edited content: {CurrentMessage.MessageId}");
+        _loggingService.Log(
+            body is null
+                ? $"Resending DLQ message: {CurrentMessage.MessageId}"
+                : $"Resending DLQ message with edited content: {CurrentMessage.MessageId}");
 
         try
         {

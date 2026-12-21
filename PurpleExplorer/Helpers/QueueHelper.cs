@@ -26,35 +26,44 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         await sender.SendMessageAsync(message);
     }
 
-    public async Task<IList<Message>> GetMessages(ServiceBusConnectionString connectionString, string queueName)
+    public async Task<IList<Message>> GetMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false)
     {
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             queueName,
             new ServiceBusReceiverOptions
             {
                 ReceiveMode = ServiceBusReceiveMode.PeekLock
             });
-        IReadOnlyList<ServiceBusReceivedMessage>? messages =
-            await receiver.PeekMessagesAsync(appSettings.QueueMessageFetchCount);
-        return messages.Select(msg => new Message(msg, false)).ToList();
+        return await PeekMessages(
+            receiver,
+            retrieveAll ? null : appSettings.QueueMessageFetchCount,
+            appSettings.MessageFetchOrder,
+            isDlq: false);
     }
 
-    public async Task<IList<Message>> GetDlqMessages(ServiceBusConnectionString connectionString, string queueName)
+    public async Task<IList<Message>> GetDlqMessages(
+        ServiceBusConnectionString connectionString,
+        string queueName,
+        bool retrieveAll = false)
     {
         var deadletterPath = $"{queueName}/$DeadLetterQueue";
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             deadletterPath,
             new ServiceBusReceiverOptions
             {
                 ReceiveMode = ServiceBusReceiveMode.PeekLock
             });
-        IReadOnlyList<ServiceBusReceivedMessage>? receivedMessages =
-            await receiver.PeekMessagesAsync(appSettings.QueueMessageFetchCount);
-
-        return receivedMessages.Select(message => new Message(message, true)).ToList();
+        return await PeekMessages(
+            receiver,
+            retrieveAll ? null : appSettings.QueueMessageFetchCount,
+            appSettings.MessageFetchOrder,
+            isDlq: true);
     }
 
     public async Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message)
