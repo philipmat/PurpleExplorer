@@ -20,7 +20,7 @@ public partial class AppSettingsWindow : Window
 
     public static IReadOnlyList<KeyValuePair<MessageFetchOrder, string>> MessageFetchOrderOptions { get; } =
     [
-        new(MessageFetchOrder.Earliest, "Earliest"),
+        new(MessageFetchOrder.Earliest, "From Beginning"),
         new(MessageFetchOrder.MostRecent, "Most Recent")
     ];
 
