@@ -13,6 +13,8 @@ public class MainWindow : Window
     private readonly ObservableCollection<MenuItem> _treeFilterItems = [];
 
     private MainWindowViewModel? _viewModel;
+    private MessageGridColumns? _activeColumns;
+    private MessageGridColumns? _dlqColumns;
     private bool _isClearingSelection;
 
     public MainWindow()
@@ -29,7 +31,11 @@ public class MainWindow : Window
         Opened += MainWindow_Opened;
         Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
         Closing += (_, _) => _viewModel?.RememberTreeFilter();
-        Closed += (_, _) => WindowHelper.OnMainWindowClosed(this);
+        Closed += (_, _) =>
+        {
+            DetachMessageColumns();
+            WindowHelper.OnMainWindowClosed(this);
+        };
         DataContextChanged += MainWindow_DataContextChanged;
     }
 
@@ -66,10 +72,24 @@ public class MainWindow : Window
         await MessageExportHelper.Export(this, grid.SelectedItems?.OfType<Message>().ToArray() ?? []);
     }
 
+    private async void SelectColumns_Click(object? sender, EventArgs e)
+    {
+        if (_viewModel != null)
+            await _viewModel.SelectMessageColumns(this.FindControl<TabControl>("MessageTabs")!.SelectedIndex == 1);
+    }
+
+    private void DetachMessageColumns()
+    {
+        _activeColumns?.Dispose();
+        _dlqColumns?.Dispose();
+        _activeColumns = _dlqColumns = null;
+    }
+
     private void MainWindow_DataContextChanged(object? sender, EventArgs e)
     {
         if (_viewModel != null)
         {
+            DetachMessageColumns();
             _viewModel.TreeSelectionInvalidated -= ClearTreeSelection;
             _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
         }
@@ -77,6 +97,10 @@ public class MainWindow : Window
         _viewModel = DataContext as MainWindowViewModel;
         if (_viewModel != null)
         {
+            _activeColumns = new MessageGridColumns(this.FindControl<DataGrid>("ActiveMessagesGrid")!,
+                _viewModel.AppSettings, false, () => _viewModel.SelectMessageColumns(false));
+            _dlqColumns = new MessageGridColumns(this.FindControl<DataGrid>("DlqMessagesGrid")!,
+                _viewModel.AppSettings, true, () => _viewModel.SelectMessageColumns(true));
             _viewModel.TreeSelectionInvalidated += ClearTreeSelection;
             _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         }

@@ -111,6 +111,30 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Padding" Value="10,7,6,4" />
         </Style>
+        <Style Selector="Button.columnTab">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="Button.columnTab.selected">
+            <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Border.columnRow">
+            <Setter Property="Padding" Value="8,1,12,1" />
+            <Setter Property="MinHeight" Value="35" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsCardBorder}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="Border.columnRow:nth-child(1)">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Border.columnRow.dropTarget">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+            <Setter Property="BorderThickness" Value="0,2,0,0" />
+        </Style>
+        <Style Selector="Border.columnRow.dropTarget.below">
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+        </Style>
     </Window.Styles>
 
     <Grid ColumnDefinitions="190,*">
@@ -133,6 +157,12 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <i:Icon Value="fa-envelope" />
                         <TextBlock Text="Messages" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem x:Name="MessageColumnsItem">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <i:Icon Value="fa-table-columns" />
+                        <TextBlock Text="Message columns" />
                     </StackPanel>
                 </ListBoxItem>
             </ListBox>
@@ -395,6 +425,25 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Message columns page -->
+            <ScrollViewer IsVisible="{Binding #MessageColumnsItem.IsSelected}">
+                <StackPanel Margin="20,16,20,20" Spacing="10">
+                    <TextBlock Classes="pageHeader" Text="Message columns" />
+                    <TextBlock Classes="footnote"
+                               Text="Select the columns to show. Drag the handles to change their order." />
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+                        <Button x:Name="ActiveColumnsTab" Classes="columnTab" Content="Messages"
+                                Click="OnActiveColumnsTabClick" />
+                        <Button Grid.Column="1" x:Name="DlqColumnsTab" Classes="columnTab" Content="Dead-letter"
+                                Click="OnDlqColumnsTabClick" />
+                        <Button Grid.Column="3" Content="Reset to defaults" Click="OnResetMessageColumnsClick" />
+                    </Grid>
+                    <Border Classes="card">
+                        <StackPanel x:Name="MessageColumnRows" />
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Panel>
