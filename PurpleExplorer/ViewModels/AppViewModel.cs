@@ -20,12 +20,9 @@ public class AppViewModel : ViewModelBase
 
     public string? AppVersionText { get; } = typeof(AppViewModel).Assembly.GetName().Version?.ToString(3);
 
-    public async Task ShowSettings()
-    {
-        await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState);
-        foreach (MainWindowViewModel viewModel in WindowHelper.MainWindowViewModels)
-            viewModel.OnTreeFilterHistoryLimitChanged();
-    }
+    public Task ShowSettings() => OpenSettings();
+
+    public Task SelectMessageColumns(bool dlq) => OpenSettings(dlq);
 
     public async Task ShowAbout()
     {
@@ -46,5 +43,15 @@ public class AppViewModel : ViewModelBase
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.Shutdown();
+    }
+
+    private async Task OpenSettings(bool? columnsForDlq = null)
+    {
+        await ModalWindowHelper.ShowModalWindow<AppSettingsWindow>((AppState)_appState, window =>
+        {
+            if (columnsForDlq is bool dlq) window.SelectMessageColumns(dlq);
+        });
+        foreach (MainWindowViewModel viewModel in WindowHelper.MainWindowViewModels)
+            viewModel.OnTreeFilterHistoryLimitChanged();
     }
 }

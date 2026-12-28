@@ -41,7 +41,7 @@ PurpleExplorer is a cross-platform desktop application for managing Azure Servic
 ## Important Notes for Agents
 - **Destructive Actions**: Actions like "Delete Message" or "Purge" have significant consequences. Ensure the user is aware of the risks (as noted in the README regarding `DeliveryCount`).
 - **Azure SDK**: The project uses `Azure.Messaging.ServiceBus`. 
-- **Tests**: Currently, the project lacks automated tests. When adding new features, consider adding unit tests in a separate test project (e.g., `PurpleExplorer.Tests`).
+- **Tests**: `PurpleExplorer.Tests` holds xUnit tests, including headless Avalonia UI tests. Run them with `dotnet test PurpleExplorer.slnx`; CI runs them too. When adding new features, consider adding tests there.
 
 ## Development Workflow
 - **Running the app:** Use `dotnet run --project PurpleExplorer/PurpleExplorer.csproj`.

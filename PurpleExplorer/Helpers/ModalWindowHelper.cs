@@ -2,7 +2,8 @@
 
 public static class ModalWindowHelper
 {
-    public static async Task ShowModalWindow<T>(ViewModelBase viewModel) where T : Window, new()
+    public static async Task ShowModalWindow<T>(ViewModelBase viewModel, Action<T>? configure = null)
+        where T : Window, new()
     {
         Window? owner = WindowHelper.GetDialogOwner();
 
@@ -12,6 +13,7 @@ public static class ModalWindowHelper
             DataContext = viewModel
         };
 
+        configure?.Invoke(window);
         await window.ShowDialog(owner);
     }
 

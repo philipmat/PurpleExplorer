@@ -35,6 +35,10 @@ Purple Explorer is a cross-platform desktop application built with modern .NET v
 ### Messages
 
 - View active and dead-letter messages
+- **Message columns** — use **View → Select Columns…** or **Settings → Message Columns** to
+  show, hide, and reorder columns separately for active and dead-letter messages. Drag a grid
+  header to reorder it, or right-click it to sort, hide it, or restore hidden columns through
+  **Select Columns…**. Layouts are saved across sessions. Sorting is temporary.
 - **Message details** — body with content type-aware **formatting and syntax highlighting**,
   message properties, application properties (headers) and dead-letter reason
 - **Copy** — copy most details from windows (message body, dead-letter reason, etc.)

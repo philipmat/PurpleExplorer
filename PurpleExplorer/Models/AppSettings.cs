@@ -24,6 +24,8 @@ public class AppSettings : INotifyPropertyChanged
     private MessageContentFontPreference _messageContentFont = MessageContentFontPreference.FixedWidth;
     private bool _automaticallyFormatMessageContent = true;
     private bool _highlightMessageContentSyntax = true;
+    private MessageColumn[] _activeMessageColumns = DefaultActiveMessageColumns();
+    private MessageColumn[] _dlqMessageColumns = DefaultDlqMessageColumns();
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -143,6 +145,61 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _highlightMessageContentSyntax;
         set => SetField(ref _highlightMessageContentSyntax, value);
+    }
+
+    public MessageColumn[] ActiveMessageColumns
+    {
+        get => _activeMessageColumns;
+        set => SetField(ref _activeMessageColumns, NormalizeColumns(value, DefaultActiveMessageColumns()));
+    }
+
+    public MessageColumn[] DlqMessageColumns
+    {
+        get => _dlqMessageColumns;
+        set => SetField(ref _dlqMessageColumns, NormalizeColumns(value, DefaultDlqMessageColumns()));
+    }
+
+    public MessageColumn[] GetMessageColumns(bool dlq) =>
+        (dlq ? _dlqMessageColumns : _activeMessageColumns).ToArray();
+
+    public void SetMessageColumns(bool dlq, MessageColumn[] columns)
+    {
+        if (dlq) DlqMessageColumns = columns;
+        else ActiveMessageColumns = columns;
+    }
+
+    public void ResetMessageColumns(bool dlq)
+    {
+        if (dlq) DlqMessageColumns = DefaultDlqMessageColumns();
+        else ActiveMessageColumns = DefaultActiveMessageColumns();
+    }
+
+    private static MessageColumn[] DefaultActiveMessageColumns() =>
+    [
+        new("SequenceNumber"), new("MessageId"), new("Content"), new("Label"),
+        new("Size"), new("DeliveryCount"), new("EnqueueTimeUtc")
+    ];
+
+    private static MessageColumn[] DefaultDlqMessageColumns() =>
+    [
+        new("SequenceNumber"), new("MessageId"), new("EnqueueTimeUtc"), new("DeadLetterReason"),
+        new("Label"), new("Size"), new("DeliveryCount"), new("Content")
+    ];
+
+    private static MessageColumn[] NormalizeColumns(MessageColumn[]? columns, MessageColumn[] defaults)
+    {
+        if (columns is null) return defaults;
+
+        var remaining = defaults.Select(column => column.Id).ToHashSet(StringComparer.Ordinal);
+        var normalized = new List<MessageColumn>(defaults.Length);
+        foreach (var column in columns)
+        {
+            if (column is not null && remaining.Remove(column.Id)) normalized.Add(column);
+        }
+
+        // New columns appear after the user's saved layout, in their default order.
+        normalized.AddRange(defaults.Where(column => remaining.Contains(column.Id)));
+        return normalized.Any(column => column.IsVisible) ? normalized.ToArray() : defaults;
     }
 
     private void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

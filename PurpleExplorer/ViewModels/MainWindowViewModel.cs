@@ -1065,6 +1065,8 @@ public class MainWindowViewModel : ViewModelBase
 
     public Task ShowSettings() => AppViewModel.ShowSettings();
 
+    public Task SelectMessageColumns(bool dlq) => AppViewModel.SelectMessageColumns(dlq);
+
     public Task ShowAbout() => AppViewModel.ShowAbout();
 
     public void Exit() => AppViewModel.Exit();
