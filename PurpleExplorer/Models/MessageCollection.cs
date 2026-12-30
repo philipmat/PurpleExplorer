@@ -14,10 +14,11 @@ public abstract class MessageCollection : ReactiveObject
 
     protected MessageCollection() { }
 
-    protected MessageCollection(long messageCount, long dlqCount) : this()
+    protected MessageCollection(long messageCount, long dlqCount, DateTimeOffset createdAt) : this()
     {
         _messageCount = messageCount;
         _dlqCount = dlqCount;
+        CreatedAt = createdAt;
     }
 
     public long MessageCount
@@ -45,6 +46,8 @@ public abstract class MessageCollection : ReactiveObject
 
     public bool IsEmpty => MessageCount == 0 && DlqCount == 0;
 
+    internal DateTimeOffset CreatedAt { get; private set; }
+
     public MessageSnapshot GetMessageSnapshot(bool isDlq) => isDlq ? _dlqSnapshot : _messagesSnapshot;
 
     public void InvalidateMessages(bool isDlq) => GetMessageSnapshot(isDlq).Invalidate();
@@ -62,4 +65,17 @@ public abstract class MessageCollection : ReactiveObject
     public void ClearMessages() => _messagesSnapshot.Clear();
 
     public void ClearDlqMessages() => _dlqSnapshot.Clear();
+
+    internal void UpdateRuntimeInfo(MessageCollection source)
+    {
+        if (CreatedAt != source.CreatedAt)
+        {
+            CreatedAt = source.CreatedAt;
+            _messagesSnapshot.Reset();
+            _dlqSnapshot.Reset();
+        }
+
+        MessageCount = source.MessageCount;
+        DlqCount = source.DlqCount;
+    }
 }

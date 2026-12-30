@@ -105,6 +105,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _contentFormatError, value);
     }
 
+    internal DateTimeOffset? MessageEntityCreatedAt { get; init; }
+
     private MessageContentFormat? ContentFormat =>
         CurrentMessage is { } message && !string.IsNullOrWhiteSpace(message.Content)
             ? MessageContentFormatter.ResolveFormat(message.ContentType, _defaultContentFormat)
@@ -314,7 +316,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     private async Task DeadLetterMessage(Window window)
     {
-        if (CurrentMessage is null) return;
+        if (CurrentMessage is not { IsDlq: false } message) return;
         if (MessageConnectionString is not { } connectionString) return;
 
         _loggingService.Log(
@@ -324,40 +326,47 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             $"DANGER!!! READ CAREFULLY \n" +
             $"Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
             $"There can be consequences to other messages in this subscription, Are you sure? \n \n" +
-            $"Are you sure you would like to send the message {CurrentMessage.MessageId} AND increase the delivery count of ALL the messages before it?");
+            $"Are you sure you would like to send the message {message.MessageId} AND increase the delivery count of ALL the messages before it?");
 
         // Because buttonResult can be None or No
         if (buttonResult != ButtonResult.Yes) return;
 
         _loggingService.Log(
-            $"User accepted to receive messages in order to send message {CurrentMessage.MessageId} to dead-letter. This is going to increases the DeliveryCount of the messages before it.");
-        _loggingService.Log($"Sending message: {CurrentMessage.MessageId} to dead-letter");
+            $"User accepted to receive messages in order to send message {message.MessageId} to dead-letter. This is going to increases the DeliveryCount of the messages before it.");
+        _loggingService.Log($"Sending message: {message.MessageId} to dead-letter");
 
+        MessageCollection? collection = Subscription as MessageCollection ?? Queue;
+        DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
         try
         {
-            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(true);
-            if (Subscription is { Topic: not null })
+            if (Subscription is { Topic: not null } subscription)
                 await _topicHelper.DeadLetterMessage(
                     connectionString,
-                    Subscription.Topic.Name,
-                    Subscription.Name,
-                    CurrentMessage);
-
-            else if (Queue != null)
-                await _queueHelper.DeadletterMessage(connectionString, Queue.Name, CurrentMessage);
+                    subscription.Topic.Name,
+                    subscription.Name,
+                    message.SequenceNumber,
+                    expectedCreatedAt);
+            else if (Queue is { } queue)
+                await _queueHelper.DeadLetterMessage(connectionString, queue.Name, message.SequenceNumber, expectedCreatedAt);
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
-
-            _loggingService.Log($"Sent message: {CurrentMessage.MessageId} to dead-letter");
-            (Subscription as MessageCollection ?? Queue)?.RemoveMessage(CurrentMessage.SequenceNumber);
-            MessageDeleted = true;
-            window.Close();
         }
         catch (Exception ex)
         {
-            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(false);
             _loggingService.Log($"Error sending message to dead-letter: {ex.Message}");
             await MessageBoxHelper.ShowError($"Could not send the message to dead-letter: {ex.Message}");
+            return;
         }
+        finally
+        {
+            collection?.InvalidateMessages(false);
+            collection?.InvalidateMessages(true);
+        }
+
+        _loggingService.Log($"Sent message: {message.MessageId} to dead-letter");
+        if (collection is not null && collection.CreatedAt == expectedCreatedAt)
+            collection.RemoveMessage(message.SequenceNumber);
+        MessageDeleted = true;
+        window.Close();
     }
 }

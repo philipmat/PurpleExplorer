@@ -223,7 +223,9 @@ public class MainWindow : Window
         {
             CurrentMessage = grid.SelectedItem as Message,
             Subscription = mainWindowViewModel.CurrentSubscription,
-            Queue = mainWindowViewModel.CurrentQueue
+            Queue = mainWindowViewModel.CurrentQueue,
+            MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
+                ?? mainWindowViewModel.CurrentQueue?.CreatedAt
         };
 
         await ModalWindowHelper.ShowModalWindow<MessageDetailsWindow, MessageDetailsWindowViewModel>(viewModal);

@@ -451,7 +451,7 @@ public class MainWindowViewModel : ViewModelBase
         string selectionWarning = selectedMessages.Count > 0
             ? "\nFinding selected messages can increase the delivery count of other DLQ messages."
             : string.Empty;
-        ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
+        ButtonResult buttonResult = await ConfirmMessageOperation(
             "Transferring messages from DLQ",
             $"Are you sure you would like to transfer {transferScope} on {dlqPath} back to {transferTo}?{selectionWarning}");
 
@@ -496,7 +496,6 @@ public class MainWindowViewModel : ViewModelBase
                     : await _topicHelper.TransferDlqMessages(connectionString, topic!.Name, subscription!.Name);
                 MessageCollection source = queue as MessageCollection ?? subscription!;
                 source.ClearDlqMessages();
-                source.DlqCount = 0;
                 if (queue == CurrentQueue && subscription == CurrentSubscription)
                 {
                     DlqMessages.Clear();
@@ -522,6 +521,9 @@ public class MainWindowViewModel : ViewModelBase
             RefreshRetrievalStatuses();
         }
     }
+
+    protected virtual Task<ButtonResult> ConfirmMessageOperation(string title, string message) =>
+        MessageBoxHelper.ShowConfirmation(title, message);
 
     private async Task PurgeMessages(IList? selectedItems, bool isDlq)
     {
@@ -550,7 +552,7 @@ public class MainWindowViewModel : ViewModelBase
         string selectionWarning = selectedMessages.Length > 0
             ? "\nFinding selected messages can increase the delivery count of other messages."
             : string.Empty;
-        ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
+        ButtonResult buttonResult = await ConfirmMessageOperation(
             $"Purging messages from {purgingPath}",
             $"Are you sure you would like to purge {purgeScope} from {purgingPath}?{selectionWarning}");
 
@@ -607,21 +609,13 @@ public class MainWindowViewModel : ViewModelBase
                     ? await _queueHelper.PurgeMessages(connectionString, queue.Name, isDlq)
                     : await _topicHelper.PurgeMessages(connectionString, topic!.Name, subscription!.Name, isDlq);
 
-                if (isDlq)
-                {
-                    messageCollection.ClearDlqMessages();
-                    messageCollection.DlqCount = 0;
-                }
-                else
-                {
-                    messageCollection.ClearMessages();
-                    messageCollection.MessageCount = 0;
-                }
-
-                if (queue == CurrentQueue && subscription == CurrentSubscription)
+                // A receive can return empty while deferred or locked messages remain peekable.
+                messageCollection.GetMessageSnapshot(isDlq).Clear();
+                if (ReferenceEquals(messageCollection, CurrentMessageCollection))
                 {
                     visibleMessages.Clear();
                     CurrentMessage = null;
+                    await FetchMessages(force: true, targetIsDlq: isDlq);
                 }
             }
 
@@ -707,7 +701,7 @@ public class MainWindowViewModel : ViewModelBase
             if (resource == null || topic == null) return;
 
             ServiceBusTopic updated = await _topicHelper.GetTopic(connection, topicName, true);
-            UpdateTreeItems(topic.Subscriptions, updated.Subscriptions, item => item.Name, UpdateMessageCounts);
+            UpdateTreeItems(topic.Subscriptions, updated.Subscriptions, item => item.Name, UpdateRuntimeInfo);
             FilterServiceBus(resource);
             RefreshTabHeaders();
         }
@@ -863,10 +857,16 @@ public class MainWindowViewModel : ViewModelBase
         }
     }
 
-    private static void UpdateMessageCounts(MessageCollection target, MessageCollection source)
+    private void UpdateRuntimeInfo(MessageCollection target, MessageCollection source)
     {
-        target.MessageCount = source.MessageCount;
-        target.DlqCount = source.DlqCount;
+        if (target.CreatedAt != source.CreatedAt && ReferenceEquals(target, CurrentMessageCollection))
+        {
+            Messages.Clear();
+            DlqMessages.Clear();
+            CurrentMessage = null;
+        }
+
+        target.UpdateRuntimeInfo(source);
     }
 
     private bool Matches(string text)
@@ -927,8 +927,8 @@ public class MainWindowViewModel : ViewModelBase
                         existing.Subscriptions,
                         updated.Subscriptions,
                         item => item.Name,
-                        UpdateMessageCounts));
-            UpdateTreeItems(serviceBusResource.Queues, queues, queue => queue.Name, UpdateMessageCounts);
+                        UpdateRuntimeInfo));
+            UpdateTreeItems(serviceBusResource.Queues, queues, queue => queue.Name, UpdateRuntimeInfo);
             FilterServiceBus(serviceBusResource);
             if (ReferenceEquals(connection, SelectedServiceBusConnection) && CurrentMessageCollection != null)
                 await FetchMessages(force: true);
@@ -960,9 +960,9 @@ public class MainWindowViewModel : ViewModelBase
 
     public Task FetchMessages() => FetchMessages(force: false);
 
-    private Task RetrieveAllMessages(bool isDlq) => FetchMessages(force: true, retrieveAllFromDlq: isDlq);
+    private Task RetrieveAllMessages(bool isDlq) => FetchMessages(force: true, targetIsDlq: isDlq, retrieveAll: true);
 
-    private async Task FetchMessages(bool force, bool? retrieveAllFromDlq = null)
+    private async Task FetchMessages(bool force, bool? targetIsDlq = null, bool retrieveAll = false)
     {
         if (CurrentMessageCollection is not { } entity || SelectedServiceBusConnection is not { } connection)
             return;
@@ -972,7 +972,7 @@ public class MainWindowViewModel : ViewModelBase
         DateTimeOffset now = DateTimeOffset.Now;
         MessageSnapshot activeTab = entity.GetMessageSnapshot(false);
         MessageSnapshot dlqTab = entity.GetMessageSnapshot(true);
-        bool ShouldFetch(MessageSnapshot tab, bool isDlq) => retrieveAllFromDlq is bool selected
+        bool ShouldFetch(MessageSnapshot tab, bool isDlq) => targetIsDlq is bool selected
             ? selected == isDlq
             : force || tab.ShouldFetch(AppSettings.MessageRetrievalPolicy, limit, order, now);
 
@@ -1008,7 +1008,15 @@ public class MainWindowViewModel : ViewModelBase
                     ServiceBusQueue queue => await _queueHelper.GetQueue(connection, queue.Name),
                     _ => throw new InvalidOperationException("Select a queue or subscription.")
                 };
-                UpdateMessageCounts(entity, runtimeInfo);
+                bool recreated = entity.CreatedAt != runtimeInfo.CreatedAt;
+                UpdateRuntimeInfo(entity, runtimeInfo);
+                if (recreated)
+                {
+                    // Reset rejected the requests for the previous instance, including the other tab.
+                    active = deadLetter = true;
+                    activeGeneration = activeTab.BeginRequest();
+                    dlqGeneration = dlqTab.BeginRequest();
+                }
             }
             catch (Exception ex)
             {
@@ -1016,14 +1024,25 @@ public class MainWindowViewModel : ViewModelBase
             }
 
             if (!ReferenceEquals(entity, CurrentMessageCollection)) return;
-            bool allActive = retrieveAllFromDlq == false || activeTab.RetrieveAll;
-            bool allDlq = retrieveAllFromDlq == true || dlqTab.RetrieveAll;
-            // Confirm large reads one at a time before starting the two independent peeks.
-            if (active && allActive && entity.MessageCount > RetrieveAllWarningThreshold)
-                active = await ConfirmRetrieveAll(entity is ServiceBusQueue ? "queue" : "subscription", entity.MessageCount);
+            bool allActive = (retrieveAll && targetIsDlq == false) || activeTab.PreferRetrieveAll;
+            bool allDlq = (retrieveAll && targetIsDlq == true) || dlqTab.PreferRetrieveAll;
+            // A bulk operation clears the old rows. If the large read is declined, still show a
+            // limited page of survivors. Cancelling an explicit Retrieve All leaves the grid alone.
+            bool NeedsLimitedRead(MessageSnapshot tab) => !retrieveAll && tab.Invalid && tab.Messages.Count == 0;
+
+            if (active && allActive && entity.MessageCount > RetrieveAllWarningThreshold &&
+                !await ConfirmRetrieveAll(entity is ServiceBusQueue ? "queue" : "subscription", entity.MessageCount))
+            {
+                active = NeedsLimitedRead(activeTab);
+                allActive = false;
+            }
             if (!ReferenceEquals(entity, CurrentMessageCollection)) return;
-            if (deadLetter && allDlq && entity.DlqCount > RetrieveAllWarningThreshold)
-                deadLetter = await ConfirmRetrieveAll("dead-letter queue", entity.DlqCount);
+            if (deadLetter && allDlq && entity.DlqCount > RetrieveAllWarningThreshold &&
+                !await ConfirmRetrieveAll("dead-letter queue", entity.DlqCount))
+            {
+                deadLetter = NeedsLimitedRead(dlqTab);
+                allDlq = false;
+            }
             if (!ReferenceEquals(entity, CurrentMessageCollection)) return;
 
             await Task.WhenAll(
@@ -1065,8 +1084,8 @@ public class MainWindowViewModel : ViewModelBase
         target.AddRange(entity.GetMessageSnapshot(isDlq).Messages);
     }
 
-    private static async Task<bool> ConfirmRetrieveAll(string entityType, long count) =>
-        await MessageBoxHelper.ShowConfirmation("Retrieve All Messages",
+    private async Task<bool> ConfirmRetrieveAll(string entityType, long count) =>
+        await ConfirmMessageOperation("Retrieve All Messages",
             $"The selected {entityType} has {count:N0} messages. Retrieving them all may take some time. Continue?")
         == ButtonResult.Yes;
 
@@ -1076,14 +1095,15 @@ public class MainWindowViewModel : ViewModelBase
         MessageSnapshot snapshot = entity.GetMessageSnapshot(isDlq);
         try
         {
+            var options = new MessageFetchOptions(retrieveAll ? null : limit, order);
             IList<Message> messages = entity switch
             {
                 ServiceBusSubscription subscription when isDlq => await _topicHelper.GetDlqMessages(
-                    connection, subscription.Topic!.Name, subscription.Name, retrieveAll),
+                    connection, subscription.Topic!.Name, subscription.Name, options),
                 ServiceBusSubscription subscription => await _topicHelper.GetMessagesBySubscription(
-                    connection, subscription.Topic!.Name, subscription.Name, retrieveAll),
-                ServiceBusQueue queue when isDlq => await _queueHelper.GetDlqMessages(connection, queue.Name, retrieveAll),
-                ServiceBusQueue queue => await _queueHelper.GetMessages(connection, queue.Name, retrieveAll),
+                    connection, subscription.Topic!.Name, subscription.Name, options),
+                ServiceBusQueue queue when isDlq => await _queueHelper.GetDlqMessages(connection, queue.Name, options),
+                ServiceBusQueue queue => await _queueHelper.GetMessages(connection, queue.Name, options),
                 _ => throw new InvalidOperationException("Select a queue or subscription.")
             };
             if (!snapshot.TryStore(generation, messages, retrieveAll, limit, order)) return;

@@ -125,16 +125,16 @@ public class MessageTreeTests
             return GetQueue(connection, name);
         }
 
-        Task<IList<Message>> IQueueHelper.GetMessages(ServiceBusConnectionString connection, string name, bool all)
+        Task<IList<Message>> IQueueHelper.GetMessages(ServiceBusConnectionString connection, string name, MessageFetchOptions options)
         {
             Requests++;
-            return GetMessages(connection, name, all);
+            return GetMessages(connection, name, options);
         }
 
-        Task<IList<Message>> IQueueHelper.GetDlqMessages(ServiceBusConnectionString connection, string name, bool all)
+        Task<IList<Message>> IQueueHelper.GetDlqMessages(ServiceBusConnectionString connection, string name, MessageFetchOptions options)
         {
             Requests++;
-            return GetDlqMessages(connection, name, all);
+            return GetDlqMessages(connection, name, options);
         }
 
         Task<IList<ServiceBusQueue>> IQueueHelper.GetQueues(ServiceBusConnectionString connection) =>

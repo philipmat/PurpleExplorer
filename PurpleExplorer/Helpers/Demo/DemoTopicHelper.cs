@@ -65,29 +65,29 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         ServiceBusConnectionString connectionString,
         string topic,
         string subscription,
-        bool retrieveAll = false) =>
+        MessageFetchOptions options) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace => demoNamespace
                 .GetSubscription(topic, subscription)
                 .Peek(
                     true,
-                    retrieveAll ? null : appSettings.TopicMessageFetchCount,
-                    appSettings.MessageFetchOrder));
+                    options.MaxCount,
+                    options.Order));
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
         string subscriptionName,
-        bool retrieveAll = false) =>
+        MessageFetchOptions options) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace => demoNamespace
                 .GetSubscription(topicName, subscriptionName)
                 .Peek(
                     false,
-                    retrieveAll ? null : appSettings.TopicMessageFetchCount,
-                    appSettings.MessageFetchOrder));
+                    options.MaxCount,
+                    options.Order));
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content) =>
         SendMessage(connectionString, topicPath, new AzureMessage(content));
@@ -173,11 +173,12 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message) =>
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
-                demoNamespace.GetSubscription(topicPath, subscriptionPath).DeadLetter(message.MessageId));
+                demoNamespace.GetSubscription(topicPath, subscriptionPath).DeadLetter(sequenceNumber, expectedCreatedAt));
 
     private static ServiceBusTopic ToTopic(DemoTopic topic, bool retrieveSubscriptions)
     {

@@ -66,7 +66,7 @@ public class MessageSnapshotTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void MutationPreservesValidityAndRejectsEarlierRequests(bool dlq)
+    public void MissingRowAndClearRejectEarlierRequests(bool dlq)
     {
         var entity = new TestCollection();
         var snapshot = entity.GetMessageSnapshot(dlq);
@@ -79,6 +79,25 @@ public class MessageSnapshotTests
         if (dlq) entity.ClearDlqMessages(); else entity.ClearMessages();
         Assert.True(snapshot.IsUsable(100, MessageFetchOrder.Earliest));
         Assert.False(snapshot.TryStore(request, [], true, 100, MessageFetchOrder.Earliest));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ConfirmedRemovalOnlyRequiresBackfillForLimitedResults(bool dlq, bool retrieveAll)
+    {
+        var snapshot = new MessageSnapshot();
+        var received = Azure.Messaging.ServiceBus.ServiceBusModelFactory.ServiceBusReceivedMessage(sequenceNumber: 42);
+        snapshot.Store([new Message(received, dlq)], retrieveAll, 1, MessageFetchOrder.Earliest);
+        int request = snapshot.BeginRequest();
+
+        Assert.True(snapshot.Remove(42));
+
+        Assert.Empty(snapshot.Messages);
+        Assert.Equal(retrieveAll, snapshot.IsUsable(1, MessageFetchOrder.Earliest));
+        Assert.False(snapshot.TryStore(request, [], true, 1, MessageFetchOrder.Earliest));
     }
 
     private sealed class TestCollection : MessageCollection;

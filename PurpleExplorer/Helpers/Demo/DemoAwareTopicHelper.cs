@@ -42,15 +42,15 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         ServiceBusConnectionString connectionString,
         string topic,
         string subscription,
-        bool retrieveAll = false) =>
-        For(connectionString).GetDlqMessages(connectionString, topic, subscription, retrieveAll);
+        MessageFetchOptions options) =>
+        For(connectionString).GetDlqMessages(connectionString, topic, subscription, options);
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
         string subscriptionName,
-        bool retrieveAll = false) =>
-        For(connectionString).GetMessagesBySubscription(connectionString, topicName, subscriptionName, retrieveAll);
+        MessageFetchOptions options) =>
+        For(connectionString).GetMessagesBySubscription(connectionString, topicName, subscriptionName, options);
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content) =>
         For(connectionString).SendMessage(connectionString, topicPath, content);
@@ -107,8 +107,9 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message) =>
-        For(connectionString).DeadLetterMessage(connectionString, topicPath, subscriptionPath, message);
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt) =>
+        For(connectionString).DeadLetterMessage(connectionString, topicPath, subscriptionPath, sequenceNumber, expectedCreatedAt);
 
     private ITopicHelper For(ServiceBusConnectionString connectionString) =>
         DemoServiceBus.IsDemoConnectionString(connectionString) ? demoHelper : azureHelper;

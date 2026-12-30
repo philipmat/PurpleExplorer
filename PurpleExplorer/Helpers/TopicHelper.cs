@@ -47,7 +47,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         ServiceBusConnectionString connectionString,
         string topicName,
         string subscriptionName,
-        bool retrieveAll = false)
+        MessageFetchOptions options)
     {
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -60,8 +60,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
 
         return await PeekMessages(
             receiver,
-            retrieveAll ? null : appSettings.TopicMessageFetchCount,
-            appSettings.MessageFetchOrder,
+            options.MaxCount,
+            options.Order,
             isDlq: false);
     }
 
@@ -69,7 +69,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         ServiceBusConnectionString connectionString,
         string topic,
         string subscription,
-        bool retrieveAll = false)
+        MessageFetchOptions options)
     {
         var path = $"{topic}/Subscriptions/{subscription}";
         var deadLetterPath = $"{path}/$DeadLetterQueue";
@@ -84,8 +84,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
 
         return await PeekMessages(
             receiver,
-            retrieveAll ? null : appSettings.TopicMessageFetchCount,
-            appSettings.MessageFetchOrder,
+            options.MaxCount,
+            options.Order,
             isDlq: true);
     }
 
@@ -280,32 +280,21 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message)
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             path,
-            new ServiceBusReceiverOptions
-            {
-                ReceiveMode = ServiceBusReceiveMode.PeekLock
-            });
-
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages =
-                await receiver.ReceiveMessagesAsync(appSettings.TopicMessageFetchCount);
-            if (messages == null || messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? foundMessage =
-                messages.FirstOrDefault(m => m.MessageId.Equals(message.MessageId));
-            if (foundMessage != null)
-            {
-                await receiver.DeadLetterMessageAsync(foundMessage);
-                break;
-            }
-        }
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+        await DeadLetterBySequenceNumber(
+            receiver,
+            appSettings.TopicMessageFetchCount,
+            sequenceNumber,
+            expectedCreatedAt,
+            async () => (await GetSubscription(connectionString, topicPath, subscriptionPath)).CreatedAt);
     }
 
     private async Task<ServiceBusTopic> CreateTopicWithSubscriptions(

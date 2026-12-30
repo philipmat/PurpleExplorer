@@ -14,6 +14,9 @@ public sealed class MessageSnapshot
     public bool Failed { get; private set; }
     public bool Invalid { get; private set; }
 
+    // A bounded fallback changes the current results, but future refreshes still offer Retrieve All.
+    internal bool PreferRetrieveAll { get; private set; }
+
     public bool ShouldFetch(MessageRetrievalPolicy policy, int limit, MessageFetchOrder order, DateTimeOffset now) =>
         !IsUsable(limit, order) || policy == MessageRetrievalPolicy.EveryTime ||
         (policy == MessageRetrievalPolicy.OncePerMinute && now - UpdatedAt >= TimeSpan.FromMinutes(1));
@@ -34,6 +37,7 @@ public sealed class MessageSnapshot
     {
         _messages = messages.ToList();
         RetrieveAll = retrieveAll;
+        PreferRetrieveAll |= retrieveAll;
         _limit = limit;
         _order = order;
         UpdatedAt = DateTimeOffset.Now;
@@ -60,6 +64,7 @@ public sealed class MessageSnapshot
         int index = _messages.FindIndex(message => message.SequenceNumber == sequenceNumber);
         if (index < 0) return false;
         _messages.RemoveAt(index);
+        if (!RetrieveAll) Invalid = true;
         return true;
     }
 
@@ -67,5 +72,15 @@ public sealed class MessageSnapshot
     {
         _generation++;
         _messages = [];
+    }
+
+    internal void Reset()
+    {
+        Clear();
+        UpdatedAt = null;
+        RetrieveAll = false;
+        PreferRetrieveAll = false;
+        Failed = false;
+        Invalid = false;
     }
 }

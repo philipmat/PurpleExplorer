@@ -29,7 +29,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
     public async Task<IList<Message>> GetMessages(
         ServiceBusConnectionString connectionString,
         string queueName,
-        bool retrieveAll = false)
+        MessageFetchOptions options)
     {
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -40,15 +40,15 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             });
         return await PeekMessages(
             receiver,
-            retrieveAll ? null : appSettings.QueueMessageFetchCount,
-            appSettings.MessageFetchOrder,
+            options.MaxCount,
+            options.Order,
             isDlq: false);
     }
 
     public async Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string queueName,
-        bool retrieveAll = false)
+        MessageFetchOptions options)
     {
         var deadletterPath = $"{queueName}/$DeadLetterQueue";
 
@@ -61,35 +61,27 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             });
         return await PeekMessages(
             receiver,
-            retrieveAll ? null : appSettings.QueueMessageFetchCount,
-            appSettings.MessageFetchOrder,
+            options.MaxCount,
+            options.Order,
             isDlq: true);
     }
 
-    public async Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message)
+    public async Task DeadLetterMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt)
     {
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             queue,
-            new ServiceBusReceiverOptions
-            {
-                ReceiveMode = ServiceBusReceiveMode.PeekLock
-            });
-
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages =
-                await receiver.ReceiveMessagesAsync(appSettings.QueueMessageFetchCount);
-            if (messages == null || messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? foundMessage =
-                messages.FirstOrDefault(m => m.MessageId.Equals(message.MessageId));
-            if (foundMessage != null)
-            {
-                await receiver.DeadLetterMessageAsync(foundMessage);
-                break;
-            }
-        }
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+        await DeadLetterBySequenceNumber(
+            receiver,
+            appSettings.QueueMessageFetchCount,
+            sequenceNumber,
+            expectedCreatedAt,
+            async () => (await GetQueue(connectionString, queue)).CreatedAt);
     }
 
     public async Task DeleteMessage(
