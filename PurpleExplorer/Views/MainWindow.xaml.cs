@@ -218,7 +218,8 @@ public class MainWindow : Window
 
         if (grid.SelectedItem == null) return;
 
-        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService)
+        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService,
+            invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
         {
             CurrentMessage = grid.SelectedItem as Message,
             Subscription = mainWindowViewModel.CurrentSubscription,
@@ -236,6 +237,7 @@ public class MainWindow : Window
             mainWindowViewModel.RefreshMessageFilterResults();
             mainWindowViewModel.RefreshTabHeaders();
         }
+        mainWindowViewModel.RefreshRetrievalStatuses();
     }
 
     private void MessagesGrid_Tapped(object sender, TappedEventArgs e)

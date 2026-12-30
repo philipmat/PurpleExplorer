@@ -15,6 +15,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private readonly ILoggingService _loggingService;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
+    private readonly Action<ServiceBusConnectionString, string>? _invalidateTopicMessages;
     private string? _contentFormatError;
     private string? _editedContent;
     private string? _editSeedContent;
@@ -24,11 +25,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     public MessageDetailsWindowViewModel(
         ITopicHelper? topicHelper = null,
         ILoggingService? loggingService = null,
-        IQueueHelper? queueHelper = null)
+        IQueueHelper? queueHelper = null,
+        Action<ServiceBusConnectionString, string>? invalidateTopicMessages = null)
     {
         _loggingService = loggingService ?? new LoggingService();
         _topicHelper = topicHelper ?? Locator.Current.GetService<ITopicHelper>()!;
         _queueHelper = queueHelper ?? Locator.Current.GetService<IQueueHelper>()!;
+        _invalidateTopicMessages = invalidateTopicMessages;
         AppSettings settings = Locator.Current.GetService<IAppState>()?.AppSettings ?? new AppSettings();
         _defaultContentFormat = settings.DefaultMessageContentFormat;
         _automaticallyFormatContent = settings.AutomaticallyFormatMessageContent;
@@ -38,7 +41,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeleteMessage);
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
         ResubmitMessageCommand = ReactiveCommand.CreateFromTask<Window>(ResubmitMessage);
-        DeadLetterMessageCommand = ReactiveCommand.CreateFromTask(DeadLetterMessage);
+        DeadLetterMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeadLetterMessage);
         ToggleContentFormatCommand = ReactiveCommand.Create(ToggleContentFormat);
         EditContentCommand = ReactiveCommand.Create(EditContent);
         CancelEditContentCommand = ReactiveCommand.Create(CancelEditContent);
@@ -233,6 +236,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(CurrentMessage.IsDlq);
             _loggingService.Log($"Error deleting message: {ex.Message}");
             await MessageBoxHelper.ShowError($"Could not delete the message: {ex.Message}");
         }
@@ -269,6 +273,16 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
         try
         {
+            if (Subscription is { Topic: not null } subscription)
+            {
+                if (_invalidateTopicMessages != null)
+                    _invalidateTopicMessages(connectionString, subscription.Topic.Name);
+                else
+                    subscription.InvalidateMessages(false);
+            }
+            else
+                Queue?.InvalidateMessages(false);
+
             if (Subscription is { Topic: not null })
                 await _topicHelper.ResubmitDlqMessage(
                     connectionString,
@@ -292,12 +306,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(true);
             _loggingService.Log($"Error resubmitting message: {ex.Message}");
             await MessageBoxHelper.ShowError($"Could not resubmit the message: {ex.Message}");
         }
     }
 
-    private async Task DeadLetterMessage()
+    private async Task DeadLetterMessage(Window window)
     {
         if (CurrentMessage is null) return;
         if (MessageConnectionString is not { } connectionString) return;
@@ -320,6 +335,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
         try
         {
+            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(true);
             if (Subscription is { Topic: not null })
                 await _topicHelper.DeadLetterMessage(
                     connectionString,
@@ -333,9 +349,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 
             _loggingService.Log($"Sent message: {CurrentMessage.MessageId} to dead-letter");
+            (Subscription as MessageCollection ?? Queue)?.RemoveMessage(CurrentMessage.SequenceNumber);
+            MessageDeleted = true;
+            window.Close();
         }
         catch (Exception ex)
         {
+            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(false);
             _loggingService.Log($"Error sending message to dead-letter: {ex.Message}");
             await MessageBoxHelper.ShowError($"Could not send the message to dead-letter: {ex.Message}");
         }

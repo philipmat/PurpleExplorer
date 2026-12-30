@@ -16,6 +16,7 @@ public class AppSettings : INotifyPropertyChanged
     private int _topicListFetchCount = 100;
     private int _topicMessageFetchCount = 100;
     private MessageFetchOrder _messageFetchOrder = MessageFetchOrder.Earliest;
+    private MessageRetrievalPolicy _messageRetrievalPolicy = MessageRetrievalPolicy.EveryTime;
     private double _topicListWidth = 400;
     private string _newSubscriptionPrefix = "test-";
     private string _newSubscriptionSuffix = string.Empty;
@@ -97,6 +98,12 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _messageFetchOrder;
         set => SetField(ref _messageFetchOrder, value);
+    }
+
+    public MessageRetrievalPolicy MessageRetrievalPolicy
+    {
+        get => _messageRetrievalPolicy;
+        set => SetField(ref _messageRetrievalPolicy, value);
     }
 
     public double TopicListWidth

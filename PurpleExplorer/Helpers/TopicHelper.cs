@@ -58,19 +58,11 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 ReceiveMode = ServiceBusReceiveMode.PeekLock
             });
 
-        try
-        {
-            return await PeekMessages(
-                receiver,
-                retrieveAll ? null : appSettings.TopicMessageFetchCount,
-                appSettings.MessageFetchOrder,
-                isDlq: false);
-        }
-        catch (ServiceBusException ex) when (!retrieveAll)
-        {
-            Console.WriteLine($"Error trying to get messages for {topicName} / {subscriptionName}:\n{ex}");
-            return [];
-        }
+        return await PeekMessages(
+            receiver,
+            retrieveAll ? null : appSettings.TopicMessageFetchCount,
+            appSettings.MessageFetchOrder,
+            isDlq: false);
     }
 
     public async Task<IList<Message>> GetDlqMessages(
@@ -90,19 +82,11 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
                 ReceiveMode = ServiceBusReceiveMode.PeekLock
             });
 
-        try
-        {
-            return await PeekMessages(
-                receiver,
-                retrieveAll ? null : appSettings.TopicMessageFetchCount,
-                appSettings.MessageFetchOrder,
-                isDlq: true);
-        }
-        catch (ServiceBusException ex) when (!retrieveAll)
-        {
-            Console.WriteLine($"Error trying to get DLQ messages for {topic} / {subscription}:\n{ex}");
-            return [];
-        }
+        return await PeekMessages(
+            receiver,
+            retrieveAll ? null : appSettings.TopicMessageFetchCount,
+            appSettings.MessageFetchOrder,
+            isDlq: true);
     }
 
     public async Task<NamespaceProperties> GetNamespaceInfo(ServiceBusConnectionString connectionString)
