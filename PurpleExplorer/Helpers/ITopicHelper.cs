@@ -47,7 +47,8 @@ public interface ITopicHelper
         string topicPath,
         string subscriptionPath,
         Message message,
-        bool isDlq);
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt);
 
     public Task<long> PurgeMessages(
         ServiceBusConnectionString connectionString,
@@ -61,7 +62,8 @@ public interface ITopicHelper
         string subscriptionPath,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged);
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt);
 
     public Task<long> TransferDlqMessages(
         ServiceBusConnectionString connectionString,
@@ -74,6 +76,7 @@ public interface ITopicHelper
         string topicPath,
         string subscriptionPath,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null);
 
     /// <summary>Confirms settlement of the selected active message in the identified subscription instance.</summary>

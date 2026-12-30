@@ -109,24 +109,51 @@ public abstract class BaseHelper
         DateTimeOffset expectedCreatedAt,
         Func<Task<DateTimeOffset>> getCurrentCreatedAt)
     {
-        EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+        ServiceBusReceivedMessage message = await FindSelectedMessage(
+            receiver, batchSize, sequenceNumber, expectedCreatedAt, getCurrentCreatedAt);
+        await receiver.DeadLetterMessageAsync(message);
+    }
 
-        while (true)
+    protected static async Task DeleteBySequenceNumber(
+        ServiceBusReceiver receiver,
+        int batchSize,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt,
+        Func<Task<DateTimeOffset>> getCurrentCreatedAt)
+    {
+        ServiceBusReceivedMessage message = await FindSelectedMessage(
+            receiver, batchSize, sequenceNumber, expectedCreatedAt, getCurrentCreatedAt);
+        await receiver.CompleteMessageAsync(message);
+    }
+
+    protected static async Task ResubmitBySequenceNumber(
+        ServiceBusReceiver receiver,
+        ServiceBusSender sender,
+        int batchSize,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt,
+        Func<Task<DateTimeOffset>> getCurrentCreatedAt,
+        string destinationKind,
+        string? body)
+    {
+        ServiceBusReceivedMessage message = await FindSelectedMessage(
+            receiver, batchSize, sequenceNumber, expectedCreatedAt, getCurrentCreatedAt);
+
+        // The copy keeps application properties except the broker-set dead-letter reason and description.
+        var clone = new ServiceBusMessage(message);
+        if (body != null) clone.Body = BinaryData.FromString(body);
+        await sender.SendMessageAsync(clone);
+        try
         {
-            IReadOnlyList<ServiceBusReceivedMessage> messages = await receiver.ReceiveMessagesAsync(batchSize);
-            if (messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? match = messages.FirstOrDefault(message => message.SequenceNumber == sequenceNumber);
-            if (match == null) continue;
-
-            // A same-name replacement may have reused the sequence number during the receive scan.
             EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
-            await receiver.DeadLetterMessageAsync(match);
-            return;
+            await receiver.CompleteMessageAsync(message);
         }
-
-        throw new InvalidOperationException(
-            "The selected message could not be found. Refresh the messages and try again.");
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"The message was sent back to the {destinationKind}, but the original DLQ message could not be confirmed as removed. Refresh the DLQ before retrying to avoid sending a duplicate.",
+                ex);
+        }
     }
 
     protected async Task PurgeSelectedMessages(
@@ -134,7 +161,9 @@ public abstract class BaseHelper
         string path,
         int batchSize,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged)
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt,
+        Func<Task<DateTimeOffset>> getCurrentCreatedAt)
     {
         var remaining = new HashSet<long>(sequenceNumbers);
         if (remaining.Count == 0) return;
@@ -143,6 +172,20 @@ public abstract class BaseHelper
         await using ServiceBusReceiver receiver = client.CreateReceiver(
             path,
             new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+
+        await PurgeSelectedBySequenceNumbers(
+            receiver, batchSize, remaining, onMessagePurged, expectedCreatedAt, getCurrentCreatedAt);
+    }
+
+    protected static async Task PurgeSelectedBySequenceNumbers(
+        ServiceBusReceiver receiver,
+        int batchSize,
+        HashSet<long> remaining,
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt,
+        Func<Task<DateTimeOffset>> getCurrentCreatedAt)
+    {
+        EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
 
         while (remaining.Count > 0)
         {
@@ -155,6 +198,7 @@ public abstract class BaseHelper
                 // Abandoning a nonmatching message here could redeliver it during the scan.
                 if (!remaining.Contains(message.SequenceNumber)) continue;
 
+                EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
                 await receiver.CompleteMessageAsync(message);
                 remaining.Remove(message.SequenceNumber);
                 onMessagePurged(message.SequenceNumber);
@@ -209,6 +253,32 @@ public abstract class BaseHelper
         }
 
         return sentCount;
+    }
+
+    private static async Task<ServiceBusReceivedMessage> FindSelectedMessage(
+        ServiceBusReceiver receiver,
+        int batchSize,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt,
+        Func<Task<DateTimeOffset>> getCurrentCreatedAt)
+    {
+        EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+
+        while (true)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage> messages = await receiver.ReceiveMessagesAsync(batchSize);
+            if (messages.Count == 0) break;
+
+            ServiceBusReceivedMessage? match = messages.FirstOrDefault(message => message.SequenceNumber == sequenceNumber);
+            if (match == null) continue;
+
+            // A same-name replacement may have reused the sequence number during the receive scan.
+            EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+            return match;
+        }
+
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
     }
 
     private static async Task<IList<Message>> PeekEarliestMessages(

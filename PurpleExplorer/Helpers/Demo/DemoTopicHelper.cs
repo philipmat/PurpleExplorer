@@ -103,11 +103,12 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         string topicPath,
         string subscriptionPath,
         Message message,
-        bool isDlq) =>
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
-                demoNamespace.GetSubscription(topicPath, subscriptionPath).Remove(isDlq, message.SequenceNumber));
+                demoNamespace.GetSubscription(topicPath, subscriptionPath).Remove(isDlq, message.SequenceNumber, expectedCreatedAt));
 
     public Task<long> PurgeMessages(
         ServiceBusConnectionString connectionString,
@@ -125,12 +126,13 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         string subscriptionPath,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged)
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt)
     {
         IList<long> purged = await serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace => demoNamespace.GetSubscription(topicPath, subscriptionPath)
-                .RemoveSelected(isDlq, sequenceNumbers),
+                .RemoveSelected(isDlq, sequenceNumbers, expectedCreatedAt),
             DemoServiceBus.BulkLatencyMilliseconds);
 
         foreach (long sequenceNumber in purged)
@@ -159,13 +161,14 @@ public class DemoTopicHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         string topicPath,
         string subscriptionPath,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
             {
                 DemoMessage deadLetter = demoNamespace.GetSubscription(topicPath, subscriptionPath)
-                    .TakeDeadLetter(message.SequenceNumber);
+                    .TakeDeadLetter(message.SequenceNumber, expectedCreatedAt);
                 demoNamespace.Send(topicPath, deadLetter.ToResubmittedMessage(body));
             });
 

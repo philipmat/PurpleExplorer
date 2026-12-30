@@ -127,6 +127,39 @@ public class MessageCacheRegressionTests
         Assert.Equal(2, queue.DlqCount);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CachedSelectionCannotPurgeOrTransferFromReplacementQueue(bool transfer)
+    {
+        using var context = new Context();
+        var queue = await context.Connect();
+        var vm = context.ViewModel;
+        var row = new DemoMessage { MessageId = "same-id", Body = BinaryData.FromString("payload") };
+        await context.Bus.ExecuteAsync(context.Connection, ns =>
+            ns.GetQueue(queue.Name).EnqueueDeadLetter(row, DateTimeOffset.UtcNow), 0);
+        vm.SetSelectedQueue(queue);
+        await vm.FetchMessages();
+        var cached = Assert.Single(vm.DlqMessages);
+        vm.ClearAllSelections();
+
+        var replacement = new DemoEntity(queue.Name, cached.SequenceNumber);
+        replacement.EnqueueDeadLetter(row, DateTimeOffset.UtcNow);
+        await context.Bus.ExecuteAsync(context.Connection, ns => { ns.Queues[queue.Name] = replacement; }, 0);
+        vm.SetSelectedQueue(queue);
+        await vm.FetchMessages();
+        Assert.Same(cached, Assert.Single(vm.DlqMessages));
+
+        var command = transfer ? vm.TransferDeadLetterMessagesCommand : vm.PurgeDeadLetterMessagesCommand;
+        await command.Execute(new[] { cached });
+
+        Assert.Contains("could not be verified", vm.LoggingService.Logs);
+        Assert.Same(cached, Assert.Single(vm.DlqMessages));
+        Assert.True(queue.GetMessageSnapshot(true).Invalid);
+        Assert.Equal(1, replacement.DeadLetterMessageCount);
+        Assert.Equal(0, replacement.ActiveMessageCount);
+    }
+
     [AvaloniaFact]
     public async Task PeekUsesSettingsCapturedBeforeRuntimeLookup()
     {
@@ -227,10 +260,18 @@ public class MessageCacheRegressionTests
             Task.FromResult(title == "Retrieve All Messages" ? ButtonResult.No : ButtonResult.Yes);
     }
 
-    private sealed class QueueHelperWithSurvivors(DemoServiceBus bus, AppSettings settings)
-        : DemoQueueHelper(bus, settings), IQueueHelper
+    private sealed class QueueHelperWithSurvivors : DemoQueueHelper, IQueueHelper
     {
+        private readonly DemoServiceBus _bus;
         private bool _failRuntimeLookup;
+
+        public QueueHelperWithSurvivors(DemoServiceBus bus, AppSettings settings) : base(bus, settings)
+        {
+            _bus = bus;
+        }
+
+        private Task<DateTimeOffset> CreatedAt(ServiceBusConnectionString connection, string queue) =>
+            _bus.ExecuteAsync(connection, ns => ns.GetQueue(queue).CreatedAt, 0);
 
         Task<ServiceBusQueue> IQueueHelper.GetQueue(ServiceBusConnectionString connection, string queue) =>
             _failRuntimeLookup ? throw new InvalidOperationException("Runtime lookup failed") : GetQueue(connection, queue);
@@ -238,7 +279,7 @@ public class MessageCacheRegressionTests
         async Task<long> IQueueHelper.TransferDlqMessages(ServiceBusConnectionString connection, string queue)
         {
             var rows = await GetDlqMessages(connection, queue, new MessageFetchOptions(1, MessageFetchOrder.Earliest));
-            await ResubmitDlqMessage(connection, queue, rows.Single());
+            await ResubmitDlqMessage(connection, queue, rows.Single(), await CreatedAt(connection, queue));
             _failRuntimeLookup = true;
             return 1;
         }
@@ -250,7 +291,7 @@ public class MessageCacheRegressionTests
             var rows = isDlq
                 ? await GetDlqMessages(connection, queue, options)
                 : await GetMessages(connection, queue, options);
-            await DeleteMessage(connection, queue, rows.Single(), isDlq);
+            await DeleteMessage(connection, queue, rows.Single(), isDlq, await CreatedAt(connection, queue));
             return 1;
         }
     }

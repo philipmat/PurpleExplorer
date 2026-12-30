@@ -66,6 +66,14 @@ public abstract class MessageCollection : ReactiveObject
 
     public void ClearDlqMessages() => _dlqSnapshot.Clear();
 
+    internal void RemoveConfirmedMessage(Message message, DateTimeOffset expectedCreatedAt)
+    {
+        // A refresh may have replaced both snapshots while settlement was in progress.
+        if (CreatedAt != expectedCreatedAt) return;
+        if (message.IsDlq) RemoveDlqMessage(message.SequenceNumber);
+        else RemoveMessage(message.SequenceNumber);
+    }
+
     internal void UpdateRuntimeInfo(MessageCollection source)
     {
         if (CreatedAt != source.CreatedAt)

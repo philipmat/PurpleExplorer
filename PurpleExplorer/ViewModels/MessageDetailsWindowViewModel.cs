@@ -154,7 +154,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private async Task DeleteMessage(Window window)
     {
         if (CurrentMessage is null) return;
-        if (MessageConnectionString is null) return;
+        if (MessageConnectionString is not { } connectionString) return;
 
         _loggingService.Log(
             "DANGER NOTE: Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages");
@@ -184,54 +184,24 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             $"User accepted to receive messages in order to delete message {CurrentMessage.MessageId}. This is going to increases the DeliveryCount of the messages before it.");
         _loggingService.Log($"Deleting message {CurrentMessage.MessageId}... (might take some seconds)");
 
+        DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
         try
         {
-            if (Subscription != null)
-            {
-                ServiceBusConnectionString? connectionString = Subscription.Topic?.ServiceBus?.ConnectionString;
-                if (connectionString == null)
-                    throw new InvalidOperationException("The subscription connection is no longer available.");
-                if (connectionString != null)
-                {
-                    await _topicHelper.DeleteMessage(
-                        connectionString,
-                        Subscription.Topic!.Name,
-                        Subscription.Name,
-                        CurrentMessage,
-                        CurrentMessage.IsDlq);
-
-                    if (!CurrentMessage.IsDlq)
-                        Subscription.RemoveMessage(CurrentMessage.SequenceNumber);
-                    else
-                        Subscription.RemoveDlqMessage(CurrentMessage.SequenceNumber);
-                }
-            }
-
+            if (Subscription is { Topic: not null })
+                await _topicHelper.DeleteMessage(
+                    connectionString,
+                    Subscription.Topic.Name,
+                    Subscription.Name,
+                    CurrentMessage,
+                    CurrentMessage.IsDlq,
+                    expectedCreatedAt);
             else if (Queue != null)
-            {
-                ServiceBusConnectionString? connectionString = Queue.ServiceBus?.ConnectionString;
-                if (connectionString == null)
-                    throw new InvalidOperationException("The queue connection is no longer available.");
-
-                if (connectionString != null)
-                {
-                    await _queueHelper.DeleteMessage(
-                        connectionString,
-                        Queue.Name,
-                        CurrentMessage,
-                        CurrentMessage.IsDlq);
-
-                    if (!CurrentMessage.IsDlq)
-                        Queue.RemoveMessage(CurrentMessage.SequenceNumber);
-                    else
-                        Queue.RemoveDlqMessage(CurrentMessage.SequenceNumber);
-                }
-            }
+                await _queueHelper.DeleteMessage(
+                    connectionString, Queue.Name, CurrentMessage, CurrentMessage.IsDlq, expectedCreatedAt);
             else
-            {
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
-            }
 
+            (Subscription as MessageCollection ?? Queue)?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             _loggingService.Log($"Message deleted, MessageId: {CurrentMessage.MessageId}");
             MessageDeleted = true;
             window.Close();
@@ -285,24 +255,23 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             else
                 Queue?.InvalidateMessages(false);
 
+            DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
             if (Subscription is { Topic: not null })
                 await _topicHelper.ResubmitDlqMessage(
                     connectionString,
                     Subscription.Topic.Name,
                     Subscription.Name,
                     CurrentMessage,
+                    expectedCreatedAt,
                     body);
 
             else if (Queue != null)
-                await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage, body);
+                await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage, expectedCreatedAt, body);
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 
             _loggingService.Log($"Resent DLQ message: {CurrentMessage.MessageId}");
-            if (Subscription is not null)
-                Subscription.RemoveDlqMessage(CurrentMessage.SequenceNumber);
-            else if (Queue is not null)
-                Queue.RemoveDlqMessage(CurrentMessage.SequenceNumber);
+            (Subscription as MessageCollection ?? Queue)?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             MessageDeleted = true;
             window.Close();
         }
@@ -364,8 +333,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
 
         _loggingService.Log($"Sent message: {message.MessageId} to dead-letter");
-        if (collection is not null && collection.CreatedAt == expectedCreatedAt)
-            collection.RemoveMessage(message.SequenceNumber);
+        collection?.RemoveConfirmedMessage(message, expectedCreatedAt);
         MessageDeleted = true;
         window.Close();
     }

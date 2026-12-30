@@ -63,8 +63,10 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         string topicPath,
         string subscriptionPath,
         Message message,
-        bool isDlq) =>
-        For(connectionString).DeleteMessage(connectionString, topicPath, subscriptionPath, message, isDlq);
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt) =>
+        For(connectionString).DeleteMessage(
+            connectionString, topicPath, subscriptionPath, message, isDlq, expectedCreatedAt);
 
     public Task<long> PurgeMessages(
         ServiceBusConnectionString connectionString,
@@ -79,7 +81,8 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         string subscriptionPath,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged) =>
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt) =>
         For(connectionString)
             .PurgeSelectedMessages(
                 connectionString,
@@ -87,7 +90,8 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
                 subscriptionPath,
                 isDlq,
                 sequenceNumbers,
-                onMessagePurged);
+                onMessagePurged,
+                expectedCreatedAt);
 
     public Task<long> TransferDlqMessages(
         ServiceBusConnectionString connectionString,
@@ -100,8 +104,10 @@ public class DemoAwareTopicHelper(ITopicHelper azureHelper, ITopicHelper demoHel
         string topicPath,
         string subscriptionPath,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null) =>
-        For(connectionString).ResubmitDlqMessage(connectionString, topicPath, subscriptionPath, message, body);
+        For(connectionString).ResubmitDlqMessage(
+            connectionString, topicPath, subscriptionPath, message, expectedCreatedAt, body);
 
     public Task DeadLetterMessage(
         ServiceBusConnectionString connectionString,
