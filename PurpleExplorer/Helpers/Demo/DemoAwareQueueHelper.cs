@@ -44,15 +44,17 @@ public class DemoAwareQueueHelper(IQueueHelper azureHelper, IQueueHelper demoHel
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
-        bool isDlq) =>
-        For(connectionString).DeleteMessage(connectionString, queue, message, isDlq);
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt) =>
+        For(connectionString).DeleteMessage(connectionString, queue, message, isDlq, expectedCreatedAt);
 
     public Task ResubmitDlqMessage(
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null) =>
-        For(connectionString).ResubmitDlqMessage(connectionString, queue, message, body);
+        For(connectionString).ResubmitDlqMessage(connectionString, queue, message, expectedCreatedAt, body);
 
     public Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq) =>
         For(connectionString).PurgeMessages(connectionString, queue, isDlq);
@@ -62,8 +64,10 @@ public class DemoAwareQueueHelper(IQueueHelper azureHelper, IQueueHelper demoHel
         string queue,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged) =>
-        For(connectionString).PurgeSelectedMessages(connectionString, queue, isDlq, sequenceNumbers, onMessagePurged);
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt) =>
+        For(connectionString).PurgeSelectedMessages(
+            connectionString, queue, isDlq, sequenceNumbers, onMessagePurged, expectedCreatedAt);
 
     public Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue) =>
         For(connectionString).TransferDlqMessages(connectionString, queue);

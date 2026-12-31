@@ -81,48 +81,35 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             appSettings.QueueMessageFetchCount,
             sequenceNumber,
             expectedCreatedAt,
-            async () => (await GetQueue(connectionString, queue)).CreatedAt);
+            CreateQueueCreationTimeReader(connectionString, queue));
     }
 
     public async Task DeleteMessage(
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
-        bool isDlq)
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt)
     {
         string path = isDlq ? $"{queue}/$DeadLetterQueue" : queue;
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             path,
-            new ServiceBusReceiverOptions
-            {
-                ReceiveMode = ServiceBusReceiveMode.PeekLock
-            });
-
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages =
-                await receiver.ReceiveMessagesAsync(appSettings.QueueMessageFetchCount);
-            if (messages == null || messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? foundMessage =
-                messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
-            if (foundMessage != null)
-            {
-                await receiver.CompleteMessageAsync(foundMessage);
-                return;
-            }
-        }
-
-        throw new InvalidOperationException(
-            "The selected message could not be found. Refresh the messages and try again.");
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+        await DeleteBySequenceNumber(
+            receiver,
+            appSettings.QueueMessageFetchCount,
+            message.SequenceNumber,
+            expectedCreatedAt,
+            CreateQueueCreationTimeReader(connectionString, queue));
     }
 
     public async Task ResubmitDlqMessage(
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null)
     {
         var path = $"{queue}/$DeadLetterQueue";
@@ -133,38 +120,15 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
         await using ServiceBusSender sender = client.CreateSender(queue);
 
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage> messages =
-                await receiver.ReceiveMessagesAsync(appSettings.QueueMessageFetchCount);
-            if (messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? foundMessage =
-                messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
-            if (foundMessage == null) continue;
-
-            // The copy keeps all application properties except the broker-set DeadLetterReason and DeadLetterErrorDescription.
-            var clonedMessage = new AzureMessage(foundMessage);
-            if (body != null) clonedMessage.Body = BinaryData.FromString(body);
-            var sent = false;
-            try
-            {
-                await sender.SendMessageAsync(clonedMessage);
-                sent = true;
-                await receiver.CompleteMessageAsync(foundMessage);
-            }
-            catch (Exception ex) when (sent)
-            {
-                throw new InvalidOperationException(
-                    "The message was sent back to the queue, but the original DLQ message could not be confirmed as removed. Refresh the DLQ before retrying to avoid sending a duplicate.",
-                    ex);
-            }
-
-            return;
-        }
-
-        throw new InvalidOperationException(
-            "The selected message could not be found. Refresh the messages and try again.");
+        await ResubmitBySequenceNumber(
+            receiver,
+            sender,
+            appSettings.QueueMessageFetchCount,
+            message.SequenceNumber,
+            expectedCreatedAt,
+            CreateQueueCreationTimeReader(connectionString, queue),
+            "queue",
+            body);
     }
 
     public async Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq)
@@ -199,7 +163,8 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         string queue,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged)
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt)
     {
         string path = isDlq ? $"{queue}/$DeadLetterQueue" : queue;
         return PurgeSelectedMessages(
@@ -207,7 +172,9 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             path,
             appSettings.QueueMessageFetchCount,
             sequenceNumbers,
-            onMessagePurged);
+            onMessagePurged,
+            expectedCreatedAt,
+            CreateQueueCreationTimeReader(connectionString, queue));
     }
 
     public async Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queuePath)
@@ -246,6 +213,18 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         return new ServiceBusQueue(runtimeInfo.Value)
         {
             Name = runtimeInfo.Value.Name
+        };
+    }
+
+    private Func<Task<DateTimeOffset>> CreateQueueCreationTimeReader(
+        ServiceBusConnectionString connectionString,
+        string queue)
+    {
+        ServiceBusAdministrationClient? client = null;
+        return async () =>
+        {
+            client ??= GetManagementClient(connectionString);
+            return (await client.GetQueueRuntimePropertiesAsync(queue)).Value.CreatedAt;
         };
     }
 

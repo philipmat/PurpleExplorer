@@ -114,36 +114,22 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         string topicPath,
         string subscriptionPath,
         Message message,
-        bool isDlq)
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
         path = isDlq ? $"{path}/$DeadLetterQueue" : path;
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
-        ServiceBusReceiver? receiver = client.CreateReceiver(
+        await using ServiceBusReceiver receiver = client.CreateReceiver(
             path,
-            new ServiceBusReceiverOptions
-            {
-                ReceiveMode = ServiceBusReceiveMode.PeekLock
-            });
-
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages =
-                await receiver.ReceiveMessagesAsync(appSettings.TopicMessageFetchCount);
-            if (messages == null || messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? foundMessage =
-                messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
-            if (foundMessage != null)
-            {
-                await receiver.CompleteMessageAsync(foundMessage);
-                return;
-            }
-        }
-
-        throw new InvalidOperationException(
-            "The selected message could not be found. Refresh the messages and try again.");
+            new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
+        await DeleteBySequenceNumber(
+            receiver,
+            appSettings.TopicMessageFetchCount,
+            message.SequenceNumber,
+            expectedCreatedAt,
+            CreateSubscriptionCreationTimeReader(connectionString, topicPath, subscriptionPath));
     }
 
     public async Task<long> PurgeMessages(
@@ -183,7 +169,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         string subscriptionPath,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged)
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
         path = isDlq ? $"{path}/$DeadLetterQueue" : path;
@@ -192,7 +179,9 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             path,
             appSettings.TopicMessageFetchCount,
             sequenceNumbers,
-            onMessagePurged);
+            onMessagePurged,
+            expectedCreatedAt,
+            CreateSubscriptionCreationTimeReader(connectionString, topicPath, subscriptionPath));
     }
 
     public async Task<long> TransferDlqMessages(
@@ -232,6 +221,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         string topicPath,
         string subscriptionPath,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null)
     {
         var path = $"{topicPath}/Subscriptions/{subscriptionPath}/$DeadLetterQueue";
@@ -242,38 +232,15 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             new ServiceBusReceiverOptions { ReceiveMode = ServiceBusReceiveMode.PeekLock });
         await using ServiceBusSender sender = client.CreateSender(topicPath);
 
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage> messages =
-                await receiver.ReceiveMessagesAsync(appSettings.TopicMessageFetchCount);
-            if (messages.Count == 0) break;
-
-            ServiceBusReceivedMessage? foundMessage =
-                messages.FirstOrDefault(m => m.SequenceNumber == message.SequenceNumber);
-            if (foundMessage == null) continue;
-
-            // The copy keeps all application properties except the broker-set DeadLetterReason and DeadLetterErrorDescription.
-            var clonedMessage = new AzureMessage(foundMessage);
-            if (body != null) clonedMessage.Body = BinaryData.FromString(body);
-            var sent = false;
-            try
-            {
-                await sender.SendMessageAsync(clonedMessage);
-                sent = true;
-                await receiver.CompleteMessageAsync(foundMessage);
-            }
-            catch (Exception ex) when (sent)
-            {
-                throw new InvalidOperationException(
-                    "The message was sent back to the topic, but the original DLQ message could not be confirmed as removed. Refresh the DLQ before retrying to avoid sending a duplicate.",
-                    ex);
-            }
-
-            return;
-        }
-
-        throw new InvalidOperationException(
-            "The selected message could not be found. Refresh the messages and try again.");
+        await ResubmitBySequenceNumber(
+            receiver,
+            sender,
+            appSettings.TopicMessageFetchCount,
+            message.SequenceNumber,
+            expectedCreatedAt,
+            CreateSubscriptionCreationTimeReader(connectionString, topicPath, subscriptionPath),
+            "topic",
+            body);
     }
 
     public async Task DeadLetterMessage(
@@ -294,7 +261,20 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             appSettings.TopicMessageFetchCount,
             sequenceNumber,
             expectedCreatedAt,
-            async () => (await GetSubscription(connectionString, topicPath, subscriptionPath)).CreatedAt);
+            CreateSubscriptionCreationTimeReader(connectionString, topicPath, subscriptionPath));
+    }
+
+    private Func<Task<DateTimeOffset>> CreateSubscriptionCreationTimeReader(
+        ServiceBusConnectionString connectionString,
+        string topicPath,
+        string subscriptionPath)
+    {
+        ServiceBusAdministrationClient? client = null;
+        return async () =>
+        {
+            client ??= GetManagementClient(connectionString);
+            return (await client.GetSubscriptionRuntimePropertiesAsync(topicPath, subscriptionPath)).Value.CreatedAt;
+        };
     }
 
     private async Task<ServiceBusTopic> CreateTopicWithSubscriptions(

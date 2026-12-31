@@ -31,13 +31,15 @@ public interface IQueueHelper
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
-        bool isDlq);
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt);
 
     /// <param name="body">Replacement payload; null resubmits the original body unchanged.</param>
     Task ResubmitDlqMessage(
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null);
     Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq);
 
@@ -46,7 +48,8 @@ public interface IQueueHelper
         string queue,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged);
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt);
 
     Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queue);
 }

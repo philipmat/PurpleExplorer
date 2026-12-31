@@ -440,6 +440,9 @@ public class MainWindowViewModel : ViewModelBase
                                                        ?? subscription?.Topic?.ServiceBus?.ConnectionString;
         if (connectionString == null || (queue == null && (subscription == null || topic == null))) return;
 
+        if (selectedMessages.Any(message => !DlqMessages.Contains(message))) return;
+        MessageCollection source = queue as MessageCollection ?? subscription!;
+        DateTimeOffset expectedCreatedAt = source.CreatedAt;
         string transferTo = queue != null ? queue.Name : $"{topic!.Name}/{subscription!.Name}";
         var dlqPath = $"{transferTo}/$DeadLetterQueue";
         string transferScope = selectedMessages.Count switch
@@ -458,7 +461,8 @@ public class MainWindowViewModel : ViewModelBase
         if (buttonResult != ButtonResult.Yes) return;
 
         // A resource change while confirming must not transfer messages from another DLQ.
-        if (queue != CurrentQueue || subscription != CurrentSubscription || topic != CurrentTopic) return;
+        if (queue != CurrentQueue || subscription != CurrentSubscription || topic != CurrentTopic ||
+            source.CreatedAt != expectedCreatedAt) return;
 
         long transferCount = 0;
         try
@@ -474,27 +478,27 @@ public class MainWindowViewModel : ViewModelBase
                 foreach (Message message in selectedMessages)
                 {
                     if (queue != null)
-                        await _queueHelper.ResubmitDlqMessage(connectionString, queue.Name, message);
+                        await _queueHelper.ResubmitDlqMessage(connectionString, queue.Name, message, expectedCreatedAt);
                     else
                         await _topicHelper.ResubmitDlqMessage(
                             connectionString,
                             topic!.Name,
                             subscription!.Name,
-                            message);
+                            message,
+                            expectedCreatedAt);
 
                     transferCount++;
-                    (queue as MessageCollection ?? subscription!).RemoveDlqMessage(message.SequenceNumber);
+                    source.RemoveConfirmedMessage(message, expectedCreatedAt);
                     DlqMessages.Remove(message);
                     if (CurrentMessage == message) CurrentMessage = null;
                     RefreshTabHeaders();
                 }
             else
             {
-                (queue as MessageCollection ?? subscription!).InvalidateMessages(true);
+                source.InvalidateMessages(true);
                 transferCount = queue != null
                     ? await _queueHelper.TransferDlqMessages(connectionString, queue.Name)
                     : await _topicHelper.TransferDlqMessages(connectionString, topic!.Name, subscription!.Name);
-                MessageCollection source = queue as MessageCollection ?? subscription!;
                 source.ClearDlqMessages();
                 if (queue == CurrentQueue && subscription == CurrentSubscription)
                 {
@@ -508,7 +512,7 @@ public class MainWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            (queue as MessageCollection ?? subscription!).InvalidateMessages(true);
+            source.InvalidateMessages(true);
             LoggingService.Log(
                 $"Error transferring messages in {dlqPath} after {transferCount} confirmed transfers: {ex.Message}");
             await MessageBoxHelper.ShowError($"Could not finish transferring DLQ messages: {ex.Message}");
@@ -540,6 +544,8 @@ public class MainWindowViewModel : ViewModelBase
                                                        ?? topic?.ServiceBus?.ConnectionString;
         if (connectionString == null || (queue == null && (subscription == null || topic == null))) return;
 
+        MessageCollection messageCollection = queue as MessageCollection ?? subscription!;
+        DateTimeOffset expectedCreatedAt = messageCollection.CreatedAt;
         string purgingPath = queue != null ? queue.Name : $"{topic!.Name}/{subscription!.Name}";
         if (isDlq) purgingPath += "/$DeadLetterQueue";
 
@@ -556,9 +562,9 @@ public class MainWindowViewModel : ViewModelBase
             $"Purging messages from {purgingPath}",
             $"Are you sure you would like to purge {purgeScope} from {purgingPath}?{selectionWarning}");
 
-        if (buttonResult != ButtonResult.Yes || queue != CurrentQueue || subscription != CurrentSubscription) return;
+        if (buttonResult != ButtonResult.Yes || queue != CurrentQueue || subscription != CurrentSubscription ||
+            messageCollection.CreatedAt != expectedCreatedAt) return;
 
-        MessageCollection messageCollection = queue as MessageCollection ?? subscription!;
         long purgedCount = 0;
         try
         {
@@ -572,12 +578,8 @@ public class MainWindowViewModel : ViewModelBase
                 void OnMessagePurged(long sequenceNumber)
                 {
                     purgedCount++;
-                    if (isDlq)
-                        messageCollection.RemoveDlqMessage(sequenceNumber);
-                    else
-                        messageCollection.RemoveMessage(sequenceNumber);
-
                     Message message = messagesBySequenceNumber[sequenceNumber];
+                    messageCollection.RemoveConfirmedMessage(message, expectedCreatedAt);
                     visibleMessages.Remove(message);
                     if (CurrentMessage == message) CurrentMessage = null;
                 }
@@ -588,7 +590,8 @@ public class MainWindowViewModel : ViewModelBase
                         queue.Name,
                         isDlq,
                         messagesBySequenceNumber.Keys,
-                        OnMessagePurged);
+                        OnMessagePurged,
+                        expectedCreatedAt);
                 else
                     await _topicHelper.PurgeSelectedMessages(
                         connectionString,
@@ -596,7 +599,8 @@ public class MainWindowViewModel : ViewModelBase
                         subscription!.Name,
                         isDlq,
                         messagesBySequenceNumber.Keys,
-                        OnMessagePurged);
+                        OnMessagePurged,
+                        expectedCreatedAt);
 
                 if (purgedCount != selectedMessages.Length)
                     throw new InvalidOperationException(

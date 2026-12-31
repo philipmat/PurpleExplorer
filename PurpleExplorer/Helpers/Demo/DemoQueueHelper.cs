@@ -66,23 +66,26 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
-        bool isDlq) =>
+        bool isDlq,
+        DateTimeOffset expectedCreatedAt) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
-                demoNamespace.GetQueue(queue).Remove(isDlq, message.SequenceNumber));
+                demoNamespace.GetQueue(queue).Remove(isDlq, message.SequenceNumber, expectedCreatedAt));
 
     public Task ResubmitDlqMessage(
         ServiceBusConnectionString connectionString,
         string queue,
         Message message,
+        DateTimeOffset expectedCreatedAt,
         string? body = null) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
             {
                 DemoEntity demoQueue = demoNamespace.GetQueue(queue);
-                demoQueue.Enqueue(demoQueue.TakeDeadLetter(message.SequenceNumber).ToResubmittedMessage(body));
+                DemoMessage deadLetter = demoQueue.TakeDeadLetter(message.SequenceNumber, expectedCreatedAt);
+                demoQueue.Enqueue(deadLetter.ToResubmittedMessage(body));
             });
 
     public Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq) =>
@@ -96,11 +99,12 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
         string queue,
         bool isDlq,
         IEnumerable<long> sequenceNumbers,
-        Action<long> onMessagePurged)
+        Action<long> onMessagePurged,
+        DateTimeOffset expectedCreatedAt)
     {
         IList<long> purged = await serviceBus.ExecuteAsync(
             connectionString,
-            demoNamespace => demoNamespace.GetQueue(queue).RemoveSelected(isDlq, sequenceNumbers),
+            demoNamespace => demoNamespace.GetQueue(queue).RemoveSelected(isDlq, sequenceNumbers, expectedCreatedAt),
             DemoServiceBus.BulkLatencyMilliseconds);
 
         foreach (long sequenceNumber in purged)

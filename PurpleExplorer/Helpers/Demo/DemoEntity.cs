@@ -40,14 +40,16 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
         return messages.Select(message => message.ToMessage(isDlq)).ToList();
     }
 
-    public void Remove(bool isDlq, long sequenceNumber)
+    public void Remove(bool isDlq, long sequenceNumber, DateTimeOffset expectedCreatedAt)
     {
+        BaseHelper.EnsureEntityCreationTime(expectedCreatedAt, CreatedAt);
         if (Take(Messages(isDlq), message => message.SequenceNumber == sequenceNumber) == null)
             throw MessageNotFound();
     }
 
-    public IList<long> RemoveSelected(bool isDlq, IEnumerable<long> sequenceNumbers)
+    public IList<long> RemoveSelected(bool isDlq, IEnumerable<long> sequenceNumbers, DateTimeOffset expectedCreatedAt)
     {
+        BaseHelper.EnsureEntityCreationTime(expectedCreatedAt, CreatedAt);
         var remaining = new HashSet<long>(sequenceNumbers);
         var removed = new List<long>();
         List<DemoMessage> messages = Messages(isDlq);
@@ -86,8 +88,11 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
         _deadLetterMessages.Add(message);
     }
 
-    public DemoMessage TakeDeadLetter(long sequenceNumber) =>
-        Take(_deadLetterMessages, message => message.SequenceNumber == sequenceNumber) ?? throw MessageNotFound();
+    public DemoMessage TakeDeadLetter(long sequenceNumber, DateTimeOffset expectedCreatedAt)
+    {
+        BaseHelper.EnsureEntityCreationTime(expectedCreatedAt, CreatedAt);
+        return Take(_deadLetterMessages, message => message.SequenceNumber == sequenceNumber) ?? throw MessageNotFound();
+    }
 
     public IList<DemoMessage> TakeAllDeadLetters()
     {
