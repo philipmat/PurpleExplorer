@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PurpleExplorer.Views.AboutWindow"
+        xmlns:vm="clr-namespace:PurpleExplorer.ViewModels;assembly=PurpleExplorer"
+        x:DataType="vm:AppViewModel"
+        Title="About Purple Explorer" Icon="/Assets/purple-explorer.ico"
+        Width="480" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="16" Spacing="14">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+            <Image Source="/Assets/purple-explorer.ico" Width="64" Height="64"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding AppVersionText, StringFormat='Purple Explorer v{0}'}"
+                           FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="Cross-platform Azure Service Bus explorer (Windows, macOS, Linux)"
+                           TextWrapping="Wrap" LineHeight="22" />
+                <TextBlock Text="MIT Licensed" />
+            </StackPanel>
+        </Grid>
+        <TextBlock TextWrapping="Wrap" LineHeight="22"
+                   Text="Thank you for using Purple Explorer! For updated information on the functionality that Purple Explorer supports, please visit:" />
+        <HyperlinkButton x:Name="ProjectLink" NavigateUri="https://github.com/philipmat/PurpleExplorer"
+                         AutomationProperties.Name="Purple Explorer on GitHub"
+                         Padding="0" Cursor="Hand">
+            <TextBlock Text="{Binding #ProjectLink.NavigateUri}" TextDecorations="Underline" />
+        </HyperlinkButton>
+        <Button Content="OK" IsDefault="True" IsCancel="True" Click="OnOkClick"
+                MinWidth="75" HorizontalAlignment="Right" HorizontalContentAlignment="Center" />
+    </StackPanel>
+</Window>
