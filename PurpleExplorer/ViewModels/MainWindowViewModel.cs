@@ -683,8 +683,10 @@ public class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        string[] names = [.. sourceTopic.Subscriptions.Select(item => item.Name)
-            .Order(StringComparer.OrdinalIgnoreCase)];
+        string[] names = sourceTopic.Subscriptions
+            .Select(item => item.Name)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
         string? name = await SubscriptionDialog.ChooseSubscription(topic.Name, names);
         if (name == null) return;
 
@@ -796,8 +798,10 @@ public class MainWindowViewModel : ViewModelBase
         foreach (ServiceBusTopic topic in serviceBusResource.Topics)
         {
             bool topicMatches = resourceMatches || Matches(topic.Name);
-            List<ServiceBusSubscription> visibleSubscriptions = [.. topic.Subscriptions.Where(subscription =>
-                    (topicMatches || Matches(subscription.Name)) && (!ShowDlqOnly || subscription.DlqCount > 0))];
+            List<ServiceBusSubscription> visibleSubscriptions = topic.Subscriptions
+                .Where(subscription => (topicMatches || Matches(subscription.Name)) &&
+                                       (!ShowDlqOnly || subscription.DlqCount > 0))
+                .ToList();
             if (visibleSubscriptions.Count == 0 && (!topicMatches || ShowDlqOnly)) continue;
 
             if (ShowEntriesWithMessages &&
@@ -818,10 +822,11 @@ public class MainWindowViewModel : ViewModelBase
     private List<ServiceBusQueue> FilterQueues(
         ServiceBusResource serviceBusResource, ServiceBusResource filteredResource, bool resourceMatches)
     {
-        List<ServiceBusQueue> visibleQueues = [.. serviceBusResource.Queues.Where(queue =>
-                (resourceMatches || Matches(queue.Name)) &&
-                (!ShowDlqOnly || queue.DlqCount > 0) &&
-                (!ShowEntriesWithMessages || queue.MessageCount > 0))];
+        List<ServiceBusQueue> visibleQueues = serviceBusResource.Queues
+            .Where(queue => (resourceMatches || Matches(queue.Name)) &&
+                            (!ShowDlqOnly || queue.DlqCount > 0) &&
+                            (!ShowEntriesWithMessages || queue.MessageCount > 0))
+            .ToList();
         foreach (ServiceBusQueue queue in visibleQueues)
             queue.ServiceBus = filteredResource;
 
