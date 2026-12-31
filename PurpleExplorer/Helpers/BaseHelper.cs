@@ -95,13 +95,6 @@ public abstract class BaseHelper
             .ToList();
     }
 
-    internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
-    {
-        if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
-            throw new InvalidOperationException(
-                "The selected queue or subscription could not be verified. Refresh the messages and try again.");
-    }
-
     protected static async Task DeadLetterBySequenceNumber(
         ServiceBusReceiver receiver,
         int batchSize,
@@ -257,6 +250,13 @@ public abstract class BaseHelper
         }
 
         return sentCount;
+    }
+
+    internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
+    {
+        if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
+            throw new InvalidOperationException(
+                "The selected queue or subscription could not be verified. Refresh the messages and try again.");
     }
 
     private static async Task<ServiceBusReceivedMessage> FindSelectedMessage(

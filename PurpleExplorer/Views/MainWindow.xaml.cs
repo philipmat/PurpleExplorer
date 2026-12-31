@@ -46,6 +46,50 @@ public class MainWindow : Window
     /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
     public bool PromptForConnectionOnOpen { get; init; } = true;
 
+    /// <summary>
+    ///     Opens a message in a new window or in the open one, depending on <see cref="AppSettings.MessageWindow" />.
+    ///     A window already showing the message is brought forward instead.
+    /// </summary>
+    internal void OpenMessageWindow(Message message)
+    {
+        if (DataContext is not MainWindowViewModel mainWindowViewModel) return;
+
+        MessageDetailsWindowViewModel viewModel = new(loggingService: mainWindowViewModel.LoggingService,
+            invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
+        {
+            CurrentMessage = message,
+            Subscription = mainWindowViewModel.CurrentSubscription,
+            Queue = mainWindowViewModel.CurrentQueue,
+            MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
+                ?? mainWindowViewModel.CurrentQueue?.CreatedAt
+        };
+
+        if (MessageWindows.FirstOrDefault(open => IsSameMessage(open.DataContext, viewModel)) is { } existing)
+        {
+            BringForward(existing);
+            return;
+        }
+
+        viewModel.MessageOperationCompleted += (_, _) => mainWindowViewModel.OnMessageOperationCompleted(viewModel);
+
+        if (mainWindowViewModel.AppSettings.MessageWindow == MessageWindowPreference.ReuseWindow &&
+            MessageWindows.LastOrDefault(open =>
+                open.DataContext is MessageDetailsWindowViewModel { CanBeReplaced: true }) is { } reusable)
+        {
+            reusable.SetMessage(viewModel, this);
+            BringForward(reusable);
+            return;
+        }
+
+        // Shown without an owner: an owned window would always stay above this one.
+        var window = new MessageDetailsWindow();
+        window.SetMessage(viewModel, this);
+        window.Position = GetMessageWindowPosition(window);
+        window.Closed += (_, _) => MessageWindows.Remove(window);
+        MessageWindows.Add(window);
+        window.Show();
+    }
+
     private void TreeFilterShortcut_KeyDown(object? sender, KeyEventArgs e)
     {
         var modifier = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
@@ -216,50 +260,6 @@ public class MainWindow : Window
     private void MessagesGrid_DoubleTapped(object? sender, TappedEventArgs e)
     {
         if (sender is DataGrid { SelectedItem: Message message }) OpenMessageWindow(message);
-    }
-
-    /// <summary>
-    ///     Opens a message in a new window or in the open one, depending on <see cref="AppSettings.MessageWindow" />.
-    ///     A window already showing the message is brought forward instead.
-    /// </summary>
-    internal void OpenMessageWindow(Message message)
-    {
-        if (DataContext is not MainWindowViewModel mainWindowViewModel) return;
-
-        MessageDetailsWindowViewModel viewModel = new(loggingService: mainWindowViewModel.LoggingService,
-            invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
-        {
-            CurrentMessage = message,
-            Subscription = mainWindowViewModel.CurrentSubscription,
-            Queue = mainWindowViewModel.CurrentQueue,
-            MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
-                ?? mainWindowViewModel.CurrentQueue?.CreatedAt
-        };
-
-        if (MessageWindows.FirstOrDefault(open => IsSameMessage(open.DataContext, viewModel)) is { } existing)
-        {
-            BringForward(existing);
-            return;
-        }
-
-        viewModel.MessageOperationCompleted += (_, _) => mainWindowViewModel.OnMessageOperationCompleted(viewModel);
-
-        if (mainWindowViewModel.AppSettings.MessageWindow == MessageWindowPreference.ReuseWindow &&
-            MessageWindows.LastOrDefault(open =>
-                open.DataContext is MessageDetailsWindowViewModel { CanBeReplaced: true }) is { } reusable)
-        {
-            reusable.SetMessage(viewModel, this);
-            BringForward(reusable);
-            return;
-        }
-
-        // Shown without an owner: an owned window would always stay above this one.
-        var window = new MessageDetailsWindow();
-        window.SetMessage(viewModel, this);
-        window.Position = GetMessageWindowPosition(window);
-        window.Closed += (_, _) => MessageWindows.Remove(window);
-        MessageWindows.Add(window);
-        window.Show();
     }
 
     private static void BringForward(Window window)
