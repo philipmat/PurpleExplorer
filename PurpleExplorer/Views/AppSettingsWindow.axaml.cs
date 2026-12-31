@@ -41,6 +41,13 @@ public partial class AppSettingsWindow : Window
         new(MessageFetchOrder.MostRecent, "Most Recent")
     ];
 
+    public static IReadOnlyList<KeyValuePair<MessageRetrievalPolicy, string>> MessageRetrievalPolicyOptions { get; } =
+    [
+        new(MessageRetrievalPolicy.EveryTime, "Retrieve every time"),
+        new(MessageRetrievalPolicy.OncePerMinute, "Retrieve once per minute"),
+        new(MessageRetrievalPolicy.OnDemand, "Retrieve on demand")
+    ];
+
     public static IReadOnlyList<KeyValuePair<MessageContentFormat, string>> MessageContentFormatOptions { get; } =
     [
         new(MessageContentFormat.Json, "JSON"),

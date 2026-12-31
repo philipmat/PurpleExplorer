@@ -1,5 +1,3 @@
-using DynamicData;
-
 namespace PurpleExplorer.Models;
 
 /// <summary>
@@ -7,25 +5,21 @@ namespace PurpleExplorer.Models;
 /// </summary>
 public abstract class MessageCollection : ReactiveObject
 {
+    private readonly MessageSnapshot _messagesSnapshot = new();
+    private readonly MessageSnapshot _dlqSnapshot = new();
     private long _dlqCount;
 
     // These are needed to be set before fetching messages, in the second constructor
     private long _messageCount;
 
-    protected MessageCollection()
-    {
-        Messages = new ObservableCollection<Message>();
-        DlqMessages = new ObservableCollection<Message>();
-    }
+    protected MessageCollection() { }
 
-    protected MessageCollection(long messageCount, long dlqCount) : this()
+    protected MessageCollection(long messageCount, long dlqCount, DateTimeOffset createdAt) : this()
     {
         _messageCount = messageCount;
         _dlqCount = dlqCount;
+        CreatedAt = createdAt;
     }
-
-    private ObservableCollection<Message> Messages { get; }
-    private ObservableCollection<Message> DlqMessages { get; }
 
     public long MessageCount
     {
@@ -52,25 +46,36 @@ public abstract class MessageCollection : ReactiveObject
 
     public bool IsEmpty => MessageCount == 0 && DlqCount == 0;
 
-    public void AddMessages(IEnumerable<Message> messages) => Messages.AddRange(messages);
+    internal DateTimeOffset CreatedAt { get; private set; }
+
+    public MessageSnapshot GetMessageSnapshot(bool isDlq) => isDlq ? _dlqSnapshot : _messagesSnapshot;
+
+    public void InvalidateMessages(bool isDlq) => GetMessageSnapshot(isDlq).Invalidate();
 
     public void RemoveMessage(long sequenceNumber)
     {
-        Message? message = Messages.FirstOrDefault(msg => msg.SequenceNumber == sequenceNumber);
-        if (message != null && Messages.Remove(message) && MessageCount > 0)
-            MessageCount--;
+        if (_messagesSnapshot.Remove(sequenceNumber) && MessageCount > 0) MessageCount--;
     }
-
-    public void ClearMessages() => Messages.Clear();
-
-    public void AddDlqMessages(IEnumerable<Message> dlqMessages) => DlqMessages.AddRange(dlqMessages);
 
     public void RemoveDlqMessage(long sequenceNumber)
     {
-        Message? message = DlqMessages.FirstOrDefault(msg => msg.SequenceNumber == sequenceNumber);
-        if (message != null && DlqMessages.Remove(message) && DlqCount > 0)
-            DlqCount--;
+        if (_dlqSnapshot.Remove(sequenceNumber) && DlqCount > 0) DlqCount--;
     }
 
-    public void ClearDlqMessages() => DlqMessages.Clear();
+    public void ClearMessages() => _messagesSnapshot.Clear();
+
+    public void ClearDlqMessages() => _dlqSnapshot.Clear();
+
+    internal void UpdateRuntimeInfo(MessageCollection source)
+    {
+        if (CreatedAt != source.CreatedAt)
+        {
+            CreatedAt = source.CreatedAt;
+            _messagesSnapshot.Reset();
+            _dlqSnapshot.Reset();
+        }
+
+        MessageCount = source.MessageCount;
+        DlqCount = source.DlqCount;
+    }
 }

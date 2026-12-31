@@ -46,6 +46,26 @@ Purple Explorer is a cross-platform desktop application built with modern .NET v
 - **Saved messages** — save messages to send them again quickly
 - **Export** — export individual messages or a batch
 
+#### Message retrieval
+
+In **Settings**, choose when selecting a queue or subscription should fetch messages.
+
+| Message retrieval | Behaviour |
+| --- | --- |
+| Retrieve every time (default) | Fetch whenever you select the entry. |
+| Retrieve once per minute | Fetch on the first visit and when you revisit after at least 60 seconds. There is no background polling. |
+| Retrieve on demand | Fetch on the first visit, then reuse the saved results until you click **Refresh**. |
+
+**Refresh** reloads the selected entry's active and dead-letter messages. **Retrieve All Messages**
+applies to the current tab. If you retrieve all active messages on QueueA, visit QueueB and return,
+QueueA still shows all active messages. Its dead-letter tab keeps its own fetch limit. The app
+remembers these choices in memory for the connection, including across refreshes.
+
+The status by each grid shows how many messages were loaded and when. Other clients may have
+changed the queue since then. Changes made in PurpleExplorer update affected results or mark
+them for retrieval on the next visit. Changing the fetch limit or order also causes limited results
+to reload on the next visit. Cached message bodies are never saved to disk by this feature.
+
 ### Message operations
 
 - **Purge** — purge active or dead-letter messages

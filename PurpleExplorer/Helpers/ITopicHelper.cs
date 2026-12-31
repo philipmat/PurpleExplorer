@@ -31,13 +31,13 @@ public interface ITopicHelper
         ServiceBusConnectionString connectionString,
         string topic,
         string subscription,
-        bool retrieveAll = false);
+        MessageFetchOptions options);
 
     public Task<IList<Message>> GetMessagesBySubscription(
         ServiceBusConnectionString connectionString,
         string topicName,
         string subscriptionName,
-        bool retrieveAll = false);
+        MessageFetchOptions options);
 
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, string content);
     public Task SendMessage(ServiceBusConnectionString connectionString, string topicPath, AzureMessage message);
@@ -76,9 +76,11 @@ public interface ITopicHelper
         Message message,
         string? body = null);
 
+    /// <summary>Confirms settlement of the selected active message in the identified subscription instance.</summary>
     public Task DeadLetterMessage(
         ServiceBusConnectionString connectionString,
         string topicPath,
         string subscriptionPath,
-        Message message);
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt);
 }

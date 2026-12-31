@@ -57,6 +57,7 @@
                 </StackPanel>
             </Button>
             <Button Command="{Binding DeadLetterMessageCommand}"
+                    CommandParameter="{Binding #messageDetailsWindow}"
                     IsVisible="{Binding !CurrentMessage.IsDlq}"
                     Classes="topButton">
                 <StackPanel Orientation="Horizontal" Spacing="5">

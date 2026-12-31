@@ -218,11 +218,14 @@ public class MainWindow : Window
 
         if (grid.SelectedItem == null) return;
 
-        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService)
+        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService,
+            invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
         {
             CurrentMessage = grid.SelectedItem as Message,
             Subscription = mainWindowViewModel.CurrentSubscription,
-            Queue = mainWindowViewModel.CurrentQueue
+            Queue = mainWindowViewModel.CurrentQueue,
+            MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
+                ?? mainWindowViewModel.CurrentQueue?.CreatedAt
         };
 
         await ModalWindowHelper.ShowModalWindow<MessageDetailsWindow, MessageDetailsWindowViewModel>(viewModal);
@@ -236,6 +239,7 @@ public class MainWindow : Window
             mainWindowViewModel.RefreshMessageFilterResults();
             mainWindowViewModel.RefreshTabHeaders();
         }
+        mainWindowViewModel.RefreshRetrievalStatuses();
     }
 
     private void MessagesGrid_Tapped(object sender, TappedEventArgs e)

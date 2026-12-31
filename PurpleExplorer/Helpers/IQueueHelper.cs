@@ -13,14 +13,19 @@ public interface IQueueHelper
     Task<IList<Message>> GetMessages(
         ServiceBusConnectionString connectionString,
         string queueName,
-        bool retrieveAll = false);
+        MessageFetchOptions options);
 
     Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string queueName,
-        bool retrieveAll = false);
+        MessageFetchOptions options);
 
-    Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message);
+    /// <summary>Confirms settlement of the selected active message in the identified queue instance.</summary>
+    Task DeadLetterMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt);
 
     Task DeleteMessage(
         ServiceBusConnectionString connectionString,

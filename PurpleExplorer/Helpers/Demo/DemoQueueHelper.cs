@@ -29,34 +29,38 @@ public class DemoQueueHelper(DemoServiceBus serviceBus, AppSettings appSettings)
     public Task<IList<Message>> GetMessages(
         ServiceBusConnectionString connectionString,
         string queueName,
-        bool retrieveAll = false) =>
+        MessageFetchOptions options) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace => demoNamespace
                 .GetQueue(queueName)
                 .Peek(
                     false,
-                    retrieveAll ? null : appSettings.QueueMessageFetchCount,
-                    appSettings.MessageFetchOrder));
+                    options.MaxCount,
+                    options.Order));
 
     public Task<IList<Message>> GetDlqMessages(
         ServiceBusConnectionString connectionString,
         string queueName,
-        bool retrieveAll = false) =>
+        MessageFetchOptions options) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace => demoNamespace
                 .GetQueue(queueName)
                 .Peek(
                     true,
-                    retrieveAll ? null : appSettings.QueueMessageFetchCount,
-                    appSettings.MessageFetchOrder));
+                    options.MaxCount,
+                    options.Order));
 
-    public Task DeadletterMessage(ServiceBusConnectionString connectionString, string queue, Message message) =>
+    public Task DeadLetterMessage(
+        ServiceBusConnectionString connectionString,
+        string queue,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt) =>
         serviceBus.ExecuteAsync(
             connectionString,
             demoNamespace =>
-                demoNamespace.GetQueue(queue).DeadLetter(message.MessageId));
+                demoNamespace.GetQueue(queue).DeadLetter(sequenceNumber, expectedCreatedAt));
 
     public Task DeleteMessage(
         ServiceBusConnectionString connectionString,

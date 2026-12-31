@@ -76,11 +76,11 @@ public sealed class DemoEntity(string name, long firstSequenceNumber)
         return count;
     }
 
-    /// <summary>Like the real helpers, matches on MessageId and silently does nothing when it is not found.</summary>
-    public void DeadLetter(string messageId)
+    public void DeadLetter(long sequenceNumber, DateTimeOffset expectedCreatedAt)
     {
-        DemoMessage? message = Take(_activeMessages, item => item.MessageId == messageId);
-        if (message == null) return;
+        BaseHelper.EnsureEntityCreationTime(expectedCreatedAt, CreatedAt);
+        DemoMessage message = Take(_activeMessages, item => item.SequenceNumber == sequenceNumber)
+            ?? throw MessageNotFound();
 
         message.DeliveryCount++;
         _deadLetterMessages.Add(message);

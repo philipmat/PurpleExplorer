@@ -364,6 +364,17 @@
                                                   SelectedValue="{Binding AppSettings.MessageFetchOrder, Mode=TwoWay}" />
                                     </Grid>
                                 </Border>
+                                <Border Classes="row">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock x:Name="MessageRetrievalPolicyLabel" Text="Message retrieval" />
+                                        <ComboBox x:Name="MessageRetrievalPolicyComboBox" Grid.Column="1" Classes="value"
+                                                  AutomationProperties.LabeledBy="{Binding #MessageRetrievalPolicyLabel}"
+                                                  ItemsSource="{x:Static views:AppSettingsWindow.MessageRetrievalPolicyOptions}"
+                                                  DisplayMemberBinding="{Binding Value}"
+                                                  SelectedValueBinding="{Binding Key}"
+                                                  SelectedValue="{Binding AppSettings.MessageRetrievalPolicy, Mode=TwoWay}" />
+                                    </Grid>
+                                </Border>
                             </StackPanel>
                         </Border>
                         <TextBlock Classes="footnote"

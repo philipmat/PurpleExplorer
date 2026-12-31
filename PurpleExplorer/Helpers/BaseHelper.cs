@@ -95,6 +95,40 @@ public abstract class BaseHelper
             .ToList();
     }
 
+    internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
+    {
+        if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
+            throw new InvalidOperationException(
+                "The selected queue or subscription could not be verified. Refresh the messages and try again.");
+    }
+
+    protected static async Task DeadLetterBySequenceNumber(
+        ServiceBusReceiver receiver,
+        int batchSize,
+        long sequenceNumber,
+        DateTimeOffset expectedCreatedAt,
+        Func<Task<DateTimeOffset>> getCurrentCreatedAt)
+    {
+        EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+
+        while (true)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage> messages = await receiver.ReceiveMessagesAsync(batchSize);
+            if (messages.Count == 0) break;
+
+            ServiceBusReceivedMessage? match = messages.FirstOrDefault(message => message.SequenceNumber == sequenceNumber);
+            if (match == null) continue;
+
+            // A same-name replacement may have reused the sequence number during the receive scan.
+            EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+            await receiver.DeadLetterMessageAsync(match);
+            return;
+        }
+
+        throw new InvalidOperationException(
+            "The selected message could not be found. Refresh the messages and try again.");
+    }
+
     protected async Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string path,
