@@ -75,6 +75,9 @@ public class MessageSnapshotTests
         if (dlq) entity.RemoveDlqMessage(42); else entity.RemoveMessage(42);
         Assert.True(snapshot.IsUsable(100, MessageFetchOrder.Earliest));
         Assert.False(snapshot.TryStore(request, [], true, 100, MessageFetchOrder.Earliest));
+        // The dropped results leave the list out of date.
+        Assert.True(snapshot.Invalid);
+        snapshot.Store([], false, 100, MessageFetchOrder.Earliest);
         request = snapshot.BeginRequest();
         if (dlq) entity.ClearDlqMessages(); else entity.ClearMessages();
         Assert.True(snapshot.IsUsable(100, MessageFetchOrder.Earliest));

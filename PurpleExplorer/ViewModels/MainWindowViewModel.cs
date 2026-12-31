@@ -1133,7 +1133,13 @@ public class MainWindowViewModel : ViewModelBase
                 ServiceBusQueue queue => await _queueHelper.GetMessages(connection, queue.Name, options),
                 _ => throw new InvalidOperationException("Select a queue or subscription.")
             };
-            if (!snapshot.TryStore(generation, messages, retrieveAll, limit, order)) return;
+            if (!snapshot.TryStore(generation, messages, retrieveAll, limit, order))
+            {
+                LoggingService.Log(
+                    $"Discarded retrieved {(isDlq ? "dead-letter " : "")}messages: the list changed during retrieval.");
+                return;
+            }
+
             LogMessageLoad(entity, isDlq, fromCache: false);
             if (ReferenceEquals(entity, CurrentMessageCollection)) ShowSnapshot(entity, isDlq);
         }

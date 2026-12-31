@@ -4,6 +4,7 @@ namespace PurpleExplorer.Models;
 public sealed class MessageSnapshot
 {
     private int _generation;
+    private int _latestRequest;
     private int _limit;
     private MessageFetchOrder _order;
     private List<Message> _messages = [];
@@ -24,11 +25,17 @@ public sealed class MessageSnapshot
     public bool IsUsable(int limit, MessageFetchOrder order) => UpdatedAt != null && !Invalid && !Failed &&
         (RetrieveAll || (_limit == limit && _order == order));
 
-    public int BeginRequest() => ++_generation;
+    public int BeginRequest() => _latestRequest = ++_generation;
 
     public bool TryStore(int generation, IEnumerable<Message> messages, bool retrieveAll, int limit, MessageFetchOrder order)
     {
-        if (generation != _generation) return false;
+        if (generation != _generation)
+        {
+            // A removal or invalidation overtook the latest request, so nothing newer will bring in its results.
+            if (generation == _latestRequest) Invalid = true;
+            return false;
+        }
+
         Store(messages, retrieveAll, limit, order);
         return true;
     }
