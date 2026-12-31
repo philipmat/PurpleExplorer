@@ -776,8 +776,10 @@ public class MainWindowViewModel : ViewModelBase
             ConnectionString = serviceBusResource.ConnectionString
         };
         bool resourceMatches = serviceBusResource.Name != null && Matches(serviceBusResource.Name);
-        List<ServiceBusTopic> visibleTopics = FilterTopics(serviceBusResource, filteredResource, resourceMatches);
-        List<ServiceBusQueue> visibleQueues = FilterQueues(serviceBusResource, filteredResource, resourceMatches);
+
+        // Reuse tree items to preserve selection and expansion, updating their parent references for the filtered tree.
+        List<ServiceBusTopic> visibleTopics = BuildVisibleTopics(serviceBusResource, filteredResource, resourceMatches);
+        List<ServiceBusQueue> visibleQueues = BuildVisibleQueues(serviceBusResource, filteredResource, resourceMatches);
 
         UpdateTreeItems(filteredResource.Topics, visibleTopics, item => item.Name);
         UpdateTreeItems(filteredResource.Queues, visibleQueues, item => item.Name);
@@ -790,7 +792,7 @@ public class MainWindowViewModel : ViewModelBase
         ValidateCurrentSelection(serviceBusResource, filteredResource, isVisible);
     }
 
-    private List<ServiceBusTopic> FilterTopics(
+    private List<ServiceBusTopic> BuildVisibleTopics(
         ServiceBusResource serviceBusResource, ServiceBusResource filteredResource, bool resourceMatches)
     {
         var visibleTopics = new List<ServiceBusTopic>();
@@ -819,7 +821,7 @@ public class MainWindowViewModel : ViewModelBase
         return visibleTopics;
     }
 
-    private List<ServiceBusQueue> FilterQueues(
+    private List<ServiceBusQueue> BuildVisibleQueues(
         ServiceBusResource serviceBusResource, ServiceBusResource filteredResource, bool resourceMatches)
     {
         List<ServiceBusQueue> visibleQueues = serviceBusResource.Queues
