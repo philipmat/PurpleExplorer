@@ -50,7 +50,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         string queueName,
         MessageFetchOptions options)
     {
-        var deadletterPath = $"{queueName}/$DeadLetterQueue";
+        var deadletterPath = GetDeadLetterPath(queueName);
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -91,7 +91,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         bool isDlq,
         DateTimeOffset expectedCreatedAt)
     {
-        string path = isDlq ? $"{queue}/$DeadLetterQueue" : queue;
+        string path = isDlq ? GetDeadLetterPath(queue) : queue;
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -112,7 +112,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         DateTimeOffset expectedCreatedAt,
         string? body = null)
     {
-        var path = $"{queue}/$DeadLetterQueue";
+        var path = GetDeadLetterPath(queue);
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -133,7 +133,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
 
     public async Task<long> PurgeMessages(ServiceBusConnectionString connectionString, string queue, bool isDlq)
     {
-        string path = isDlq ? $"{queue}/$DeadLetterQueue" : queue;
+        string path = isDlq ? GetDeadLetterPath(queue) : queue;
 
         long purgedCount = 0;
 
@@ -166,7 +166,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
         Action<long> onMessagePurged,
         DateTimeOffset expectedCreatedAt)
     {
-        string path = isDlq ? $"{queue}/$DeadLetterQueue" : queue;
+        string path = isDlq ? GetDeadLetterPath(queue) : queue;
         return PurgeSelectedMessages(
             connectionString,
             path,
@@ -179,7 +179,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
 
     public async Task<long> TransferDlqMessages(ServiceBusConnectionString connectionString, string queuePath)
     {
-        var path = $"{queuePath}/$DeadLetterQueue";
+        var path = GetDeadLetterPath(queuePath);
 
         long transferredCount = 0;
         await using ServiceBusClient client = GetServiceBusClient(connectionString);

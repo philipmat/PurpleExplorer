@@ -252,6 +252,8 @@ public abstract class BaseHelper
         return sentCount;
     }
 
+    internal static string GetDeadLetterPath(string entityPath) => $"{entityPath}/$DeadLetterQueue";
+
     internal static string NormalizeConnectionString(string? connectionString, string port)
     {
         if (string.IsNullOrEmpty(connectionString))
