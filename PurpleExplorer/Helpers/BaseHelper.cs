@@ -8,7 +8,7 @@ public abstract class BaseHelper
 
     protected ServiceBusAdministrationClient GetManagementClient(ServiceBusConnectionString connectionString)
     {
-        string managementConnectionString = GetManagementConnectionString(connectionString.ConnectionString);
+        string managementConnectionString = NormalizeConnectionString(connectionString.ConnectionString, "5300");
 
         if (connectionString.UseManagedIdentity)
             return new ServiceBusAdministrationClient(managementConnectionString, new DefaultAzureCredential());
@@ -44,7 +44,7 @@ public abstract class BaseHelper
 
     protected ServiceBusClient GetServiceBusClient(ServiceBusConnectionString connectionString)
     {
-        string messagingConnectionString = GetMessagingConnectionString(connectionString.ConnectionString);
+        string messagingConnectionString = NormalizeConnectionString(connectionString.ConnectionString, "5672");
 
         if (connectionString.UseManagedIdentity)
             return new ServiceBusClient(messagingConnectionString, new DefaultAzureCredential());
@@ -252,6 +252,16 @@ public abstract class BaseHelper
         return sentCount;
     }
 
+    internal static string NormalizeConnectionString(string? connectionString, string port)
+    {
+        if (string.IsNullOrEmpty(connectionString))
+            return string.Empty;
+
+        return connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase)
+            ? EnsurePort(connectionString, port)
+            : connectionString;
+    }
+
     internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
     {
         if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
@@ -303,29 +313,7 @@ public abstract class BaseHelper
         return messages;
     }
 
-    private string GetManagementConnectionString(string? connectionString)
-    {
-        if (string.IsNullOrEmpty(connectionString))
-            return string.Empty;
-
-        // If emulator mode, ensure port 5300 for management operations
-        if (connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase))
-            return EnsurePort(connectionString, "5300");
-        return connectionString;
-    }
-
-    private string GetMessagingConnectionString(string? connectionString)
-    {
-        if (string.IsNullOrEmpty(connectionString))
-            return string.Empty;
-
-        // If emulator mode, ensure port 5672 for messaging operations
-        if (connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase))
-            return EnsurePort(connectionString, "5672");
-        return connectionString;
-    }
-
-    private string EnsurePort(string connectionString, string port)
+    private static string EnsurePort(string connectionString, string port)
     {
         // Parse the connection string to modify the Endpoint
         string[] parts = connectionString.Split(';');
