@@ -23,6 +23,7 @@ public class AppSettings : INotifyPropertyChanged
     private int _treeFilterHistoryLimit = 10;
     private MessageContentFormat _defaultMessageContentFormat = MessageContentFormat.Json;
     private MessageContentFontPreference _messageContentFont = MessageContentFontPreference.FixedWidth;
+    private MessageWindowPreference _messageWindow = MessageWindowPreference.NewWindow;
     private bool _automaticallyFormatMessageContent = true;
     private bool _highlightMessageContentSyntax = true;
     private MessageColumn[] _activeMessageColumns = DefaultActiveMessageColumns();
@@ -140,6 +141,13 @@ public class AppSettings : INotifyPropertyChanged
     {
         get => _messageContentFont;
         set => SetField(ref _messageContentFont, value);
+    }
+
+    /// <summary>Whether each message opens in a window of its own, or replaces the one in the open message window.</summary>
+    public MessageWindowPreference MessageWindow
+    {
+        get => _messageWindow;
+        set => SetField(ref _messageWindow, value);
     }
 
     public bool AutomaticallyFormatMessageContent

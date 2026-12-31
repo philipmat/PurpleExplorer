@@ -9,6 +9,9 @@ namespace PurpleExplorer.Views;
 
 public class MainWindow : Window
 {
+    // Shared by all main windows, so that reusing the message window leaves only one in the whole app.
+    private static readonly List<MessageDetailsWindow> MessageWindows = [];
+
     private readonly MenuFlyout _treeFilterHistory;
     private readonly ObservableCollection<MenuItem> _treeFilterItems = [];
 
@@ -34,6 +37,7 @@ public class MainWindow : Window
         Closed += (_, _) =>
         {
             DetachMessageColumns();
+            CloseMessageWindows();
             WindowHelper.OnMainWindowClosed(this);
         };
         DataContextChanged += MainWindow_DataContextChanged;
@@ -209,37 +213,90 @@ public class MainWindow : Window
         }
     }
 
-    // TODO: catch exceptions inside the method and log to console
-    private async void MessagesGrid_DoubleTapped(object? sender, TappedEventArgs e)
+    private void MessagesGrid_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is not DataGrid grid) return;
+        if (sender is DataGrid { SelectedItem: Message message }) OpenMessageWindow(message);
+    }
 
+    /// <summary>
+    ///     Opens a message in a new window or in the open one, depending on <see cref="AppSettings.MessageWindow" />.
+    ///     A window already showing the message is brought forward instead.
+    /// </summary>
+    internal void OpenMessageWindow(Message message)
+    {
         if (DataContext is not MainWindowViewModel mainWindowViewModel) return;
 
-        if (grid.SelectedItem == null) return;
-
-        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService,
+        MessageDetailsWindowViewModel viewModel = new(loggingService: mainWindowViewModel.LoggingService,
             invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
         {
-            CurrentMessage = grid.SelectedItem as Message,
+            CurrentMessage = message,
             Subscription = mainWindowViewModel.CurrentSubscription,
             Queue = mainWindowViewModel.CurrentQueue,
             MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
                 ?? mainWindowViewModel.CurrentQueue?.CreatedAt
         };
 
-        await ModalWindowHelper.ShowModalWindow<MessageDetailsWindow, MessageDetailsWindowViewModel>(viewModal);
-
-        if (viewModal.MessageDeleted && viewModal.CurrentMessage is { } deletedMessage)
+        if (MessageWindows.FirstOrDefault(open => IsSameMessage(open.DataContext, viewModel)) is { } existing)
         {
-            if (deletedMessage.IsDlq)
-                mainWindowViewModel.DlqMessages.Remove(deletedMessage);
-            else
-                mainWindowViewModel.Messages.Remove(deletedMessage);
-            mainWindowViewModel.RefreshMessageFilterResults();
-            mainWindowViewModel.RefreshTabHeaders();
+            BringForward(existing);
+            return;
         }
-        mainWindowViewModel.RefreshRetrievalStatuses();
+
+        viewModel.MessageOperationCompleted += (_, _) => mainWindowViewModel.OnMessageOperationCompleted(viewModel);
+
+        if (mainWindowViewModel.AppSettings.MessageWindow == MessageWindowPreference.ReuseWindow &&
+            MessageWindows.LastOrDefault(open =>
+                open.DataContext is MessageDetailsWindowViewModel { CanBeReplaced: true }) is { } reusable)
+        {
+            reusable.SetMessage(viewModel, this);
+            BringForward(reusable);
+            return;
+        }
+
+        // Shown without an owner: an owned window would always stay above this one.
+        var window = new MessageDetailsWindow();
+        window.SetMessage(viewModel, this);
+        window.Position = GetMessageWindowPosition(window);
+        window.Closed += (_, _) => MessageWindows.Remove(window);
+        MessageWindows.Add(window);
+        window.Show();
+    }
+
+    private static void BringForward(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
+
+    private static bool IsSameMessage(object? openDataContext, MessageDetailsWindowViewModel candidate) =>
+        openDataContext is MessageDetailsWindowViewModel open &&
+        ReferenceEquals(open.MessageEntity, candidate.MessageEntity) &&
+        open.MessageEntityCreatedAt == candidate.MessageEntityCreatedAt &&
+        open.CurrentMessage?.IsDlq == candidate.CurrentMessage?.IsDlq &&
+        open.CurrentMessage?.SequenceNumber == candidate.CurrentMessage?.SequenceNumber;
+
+    /// <summary>Centers a message window over this one, stepped so that several open windows do not hide each other.</summary>
+    private PixelPoint GetMessageWindowPosition(Window window)
+    {
+        const int cascadeStep = 28;
+        const int cascadeLength = 8;
+        double offset = MessageWindows.Count % cascadeLength * cascadeStep;
+        PixelSize size = PixelSize.FromSize(new Size(window.Width, window.Height), DesktopScaling);
+        PixelPoint position = Position + PixelPoint.FromPoint(
+            new Point((Bounds.Width - window.Width) / 2 + offset, (Bounds.Height - window.Height) / 2 + offset),
+            DesktopScaling);
+        if (Screens.ScreenFromWindow(this)?.WorkingArea is not { } area) return position;
+
+        return new PixelPoint(
+            Math.Max(area.X, Math.Min(position.X, area.Right - size.Width)),
+            Math.Max(area.Y, Math.Min(position.Y, area.Bottom - size.Height)));
+    }
+
+    private void CloseMessageWindows()
+    {
+        // Closing a window removes it from the list.
+        foreach (MessageDetailsWindow window in MessageWindows.Where(window => window.Opener == this).ToArray())
+            window.Close();
     }
 
     private void MessagesGrid_Tapped(object sender, TappedEventArgs e)

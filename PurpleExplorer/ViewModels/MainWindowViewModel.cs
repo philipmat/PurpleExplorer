@@ -367,6 +367,29 @@ public class MainWindowViewModel : ViewModelBase
             FilterServiceBus(resource);
     }
 
+    /// <summary>
+    ///     Brings this window up to date after an action in a message window. By then another entity may be selected,
+    ///     or the list reloaded with new instances of the same messages.
+    /// </summary>
+    public void OnMessageOperationCompleted(MessageDetailsWindowViewModel details)
+    {
+        if (details is { MessageDeleted: true, CurrentMessage: { } message, MessageEntity: { } entity } &&
+            ReferenceEquals(entity, CurrentMessageCollection) && entity.CreatedAt == details.MessageEntityCreatedAt)
+        {
+            ObservableCollection<Message> visibleMessages = message.IsDlq ? DlqMessages : Messages;
+            if (visibleMessages.FirstOrDefault(item => item.SequenceNumber == message.SequenceNumber) is { } removed)
+            {
+                visibleMessages.Remove(removed);
+                if (CurrentMessage == removed) CurrentMessage = null;
+            }
+        }
+
+        // The message may belong to a namespace other than the selected one.
+        if (ShowEntriesWithMessages || ShowDlqOnly) FilterTree();
+        RefreshTabHeaders();
+        RefreshRetrievalStatuses();
+    }
+
     private async Task AddMessage()
     {
         var viewModal = new AddMessageWindowViewModal();

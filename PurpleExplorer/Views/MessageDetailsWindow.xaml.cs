@@ -17,6 +17,17 @@ public class MessageDetailsWindow : Window
         */
     }
 
+    /// <summary>The main window that opened the current message; this window closes along with it.</summary>
+    internal MainWindow? Opener { get; private set; }
+
+    /// <summary>Shows a message, replacing the current one if there is any.</summary>
+    internal void SetMessage(MessageDetailsWindowViewModel viewModel, MainWindow opener)
+    {
+        Opener = opener;
+        DataContext = viewModel;
+        this.FindControl<ScrollViewer>("DetailsScrollViewer")!.ScrollToHome();
+    }
+
     private async void ExportMessage_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (DataContext is MessageDetailsWindowViewModel { CurrentMessage: { } message })

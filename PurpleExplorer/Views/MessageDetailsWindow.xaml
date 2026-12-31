@@ -7,10 +7,10 @@
         x:Name="messageDetailsWindow"
         xmlns:vm="clr-namespace:PurpleExplorer.ViewModels;assembly=PurpleExplorer"
         xmlns:i="clr-namespace:PurpleExplorer.Controls"
-        Title="Message Details" Icon="/Assets/purple-explorer.ico"
+        Title="{Binding Title, FallbackValue=Message Details}" Icon="/Assets/purple-explorer.ico"
         Width="680" Height="800"
         Focusable="True"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="Manual">
 
     <Window.KeyBindings>
         <KeyBinding Gesture="Ctrl+W" Command="{Binding CloseWindowCommand}"
@@ -92,7 +92,7 @@
             </Button>
         </DockPanel>
 
-        <ScrollViewer>
+        <ScrollViewer Name="DetailsScrollViewer">
             <!--
                 Fluent's auto-hiding scrollbar is drawn over the content and widens on hover; the right margin keeps that
                 strip clear so it never covers the right-aligned copy buttons. The left margin matches it for balance.

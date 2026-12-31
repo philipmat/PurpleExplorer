@@ -10,7 +10,7 @@ public static class MessageExportHelper
     {
         if (messages.Count == 0)
         {
-            await MessageBoxHelper.ShowError("Select one or more messages to export.");
+            await MessageBoxHelper.ShowError("Select one or more messages to export.", window);
             return;
         }
 
@@ -49,7 +49,7 @@ public static class MessageExportHelper
         }
         catch (Exception ex)
         {
-            await MessageBoxHelper.ShowError($"Could not export messages: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not export messages: {ex.Message}", window);
         }
     }
 }

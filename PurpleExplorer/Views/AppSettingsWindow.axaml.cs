@@ -61,6 +61,12 @@ public partial class AppSettingsWindow : Window
         new(MessageContentFontPreference.Proportional, "Proportional")
     ];
 
+    public static IReadOnlyList<KeyValuePair<MessageWindowPreference, string>> MessageWindowOptions { get; } =
+    [
+        new(MessageWindowPreference.NewWindow, "A new window"),
+        new(MessageWindowPreference.ReuseWindow, "The same window")
+    ];
+
     public static IReadOnlyList<KeyValuePair<bool, string>> OnOffOptions { get; } =
     [
         new(true, "On"),

@@ -21,6 +21,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     private string? _editSeedContent;
     private string? _formattedContent;
     private bool _isEditingContent;
+    private int _runningOperations;
 
     public MessageDetailsWindowViewModel(
         ITopicHelper? topicHelper = null,
@@ -38,10 +39,10 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         _highlightContentSyntax = settings.HighlightMessageContentSyntax;
         _useFixedWidthContentFont = settings.MessageContentFont == MessageContentFontPreference.FixedWidth;
 
-        DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeleteMessage);
+        DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(window => RunOperation(DeleteMessage, window));
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
-        ResubmitMessageCommand = ReactiveCommand.CreateFromTask<Window>(ResubmitMessage);
-        DeadLetterMessageCommand = ReactiveCommand.CreateFromTask<Window>(DeadLetterMessage);
+        ResubmitMessageCommand = ReactiveCommand.CreateFromTask<Window>(window => RunOperation(ResubmitMessage, window));
+        DeadLetterMessageCommand = ReactiveCommand.CreateFromTask<Window>(window => RunOperation(DeadLetterMessage, window));
         ToggleContentFormatCommand = ReactiveCommand.Create(ToggleContentFormat);
         EditContentCommand = ReactiveCommand.Create(EditContent);
         CancelEditContentCommand = ReactiveCommand.Create(CancelEditContent);
@@ -70,6 +71,20 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     }
 
     public bool MessageDeleted { get; private set; }
+
+    /// <summary>Identifies the message and where it lives, to tell several open message windows apart.</summary>
+    public string Title
+    {
+        get
+        {
+            if (CurrentMessage is not { } message) return "Message Details";
+
+            string? path = Subscription is { } subscription
+                ? $"{subscription.Topic?.Name}/{subscription.Name}"
+                : Queue?.Name;
+            return $"{message.MessageId} - {path}{(message.IsDlq ? " (dead-letter)" : string.Empty)} - Message Details";
+        }
+    }
 
     public MessageContentFormat? ContentSyntax => _highlightContentSyntax ? ContentFormat : null;
     public bool UseFixedWidthContentFont => _useFixedWidthContentFont;
@@ -107,6 +122,16 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     internal DateTimeOffset? MessageEntityCreatedAt { get; init; }
 
+    internal MessageCollection? MessageEntity => Subscription as MessageCollection ?? Queue;
+
+    /// <summary>
+    ///     Whether the window can switch to another message: not while an action (or its dialog) is in progress, since it
+    ///     closes the window when done, nor while there are unsaved edits to lose.
+    /// </summary>
+    internal bool CanBeReplaced => _runningOperations == 0 && !HasUnsavedEdits;
+
+    private bool HasUnsavedEdits => IsEditingContent && EditedContent != _editSeedContent;
+
     private MessageContentFormat? ContentFormat =>
         CurrentMessage is { } message && !string.IsNullOrWhiteSpace(message.Content)
             ? MessageContentFormatter.ResolveFormat(message.ContentType, _defaultContentFormat)
@@ -117,6 +142,29 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     // The namespace the message belongs to; with several namespaces open, any other connection is the wrong one.
     private ServiceBusConnectionString? MessageConnectionString =>
         Subscription?.Topic?.ServiceBus?.ConnectionString ?? Queue?.ServiceBus?.ConnectionString;
+
+    /// <summary>
+    ///     Raised after a delete, resubmit or dead-letter attempt, successful or not, even if the window has since closed.
+    /// </summary>
+    public event EventHandler? MessageOperationCompleted;
+
+    protected virtual Task<ButtonResult> ConfirmMessageOperation(Window owner, string title, string message) =>
+        MessageBoxHelper.ShowConfirmation(title, message, owner);
+
+    private async Task RunOperation(Func<Window, Task> operation, Window window)
+    {
+        _runningOperations++;
+        try
+        {
+            await operation(window);
+        }
+        finally
+        {
+            _runningOperations--;
+        }
+    }
+
+    private void OnMessageOperationCompleted() => MessageOperationCompleted?.Invoke(this, EventArgs.Empty);
 
     private void ToggleContentFormat()
     {
@@ -170,7 +218,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
                 : $"{Queue.Name}";
         if (string.IsNullOrEmpty(deletingPath)) return;
 
-        ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
+        ButtonResult buttonResult = await ConfirmMessageOperation(
+            window,
             $"Deleting message from {deletingPath}",
             $"DANGER!!! READ CAREFULLY \n" +
             $"Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
@@ -201,16 +250,18 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 
-            (Subscription as MessageCollection ?? Queue)?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
+            MessageEntity?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             _loggingService.Log($"Message deleted, MessageId: {CurrentMessage.MessageId}");
             MessageDeleted = true;
+            OnMessageOperationCompleted();
             window.Close();
         }
         catch (Exception ex)
         {
-            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(CurrentMessage.IsDlq);
+            MessageEntity?.InvalidateMessages(CurrentMessage.IsDlq);
             _loggingService.Log($"Error deleting message: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not delete the message: {ex.Message}");
+            OnMessageOperationCompleted();
+            await MessageBoxHelper.ShowError($"Could not delete the message: {ex.Message}", window);
         }
     }
 
@@ -226,10 +277,11 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         if (MessageConnectionString is not { } connectionString) return;
 
         // An untouched edit (including one only reformatted for display) keeps the original body bytes.
-        string? body = IsEditingContent && EditedContent != _editSeedContent ? EditedContent ?? string.Empty : null;
+        string? body = HasUnsavedEdits ? EditedContent ?? string.Empty : null;
         if (body != null)
         {
-            ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
+            ButtonResult buttonResult = await ConfirmMessageOperation(
+                window,
                 "Resubmitting edited message",
                 $"""
                  The message {CurrentMessage.MessageId} will be resubmitted with the edited content and removed from the dead-letter queue.
@@ -271,15 +323,17 @@ public class MessageDetailsWindowViewModel : ViewModelBase
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 
             _loggingService.Log($"Resent DLQ message: {CurrentMessage.MessageId}");
-            (Subscription as MessageCollection ?? Queue)?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
+            MessageEntity?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             MessageDeleted = true;
+            OnMessageOperationCompleted();
             window.Close();
         }
         catch (Exception ex)
         {
-            (Subscription as MessageCollection ?? Queue)?.InvalidateMessages(true);
+            MessageEntity?.InvalidateMessages(true);
             _loggingService.Log($"Error resubmitting message: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not resubmit the message: {ex.Message}");
+            OnMessageOperationCompleted();
+            await MessageBoxHelper.ShowError($"Could not resubmit the message: {ex.Message}", window);
         }
     }
 
@@ -290,7 +344,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
         _loggingService.Log(
             "DANGER NOTE: Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages");
-        ButtonResult buttonResult = await MessageBoxHelper.ShowConfirmation(
+        ButtonResult buttonResult = await ConfirmMessageOperation(
+            window,
             "Sending message to dead-letter",
             $"DANGER!!! READ CAREFULLY \n" +
             $"Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
@@ -304,7 +359,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             $"User accepted to receive messages in order to send message {message.MessageId} to dead-letter. This is going to increases the DeliveryCount of the messages before it.");
         _loggingService.Log($"Sending message: {message.MessageId} to dead-letter");
 
-        MessageCollection? collection = Subscription as MessageCollection ?? Queue;
+        MessageCollection? collection = MessageEntity;
         DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
         try
         {
@@ -322,19 +377,25 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            InvalidateBothTabs();
             _loggingService.Log($"Error sending message to dead-letter: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not send the message to dead-letter: {ex.Message}");
+            OnMessageOperationCompleted();
+            await MessageBoxHelper.ShowError($"Could not send the message to dead-letter: {ex.Message}", window);
             return;
         }
-        finally
+
+        InvalidateBothTabs();
+        _loggingService.Log($"Sent message: {message.MessageId} to dead-letter");
+        collection?.RemoveConfirmedMessage(message, expectedCreatedAt);
+        MessageDeleted = true;
+        OnMessageOperationCompleted();
+        window.Close();
+        return;
+
+        void InvalidateBothTabs()
         {
             collection?.InvalidateMessages(false);
             collection?.InvalidateMessages(true);
         }
-
-        _loggingService.Log($"Sent message: {message.MessageId} to dead-letter");
-        collection?.RemoveConfirmedMessage(message, expectedCreatedAt);
-        MessageDeleted = true;
-        window.Close();
     }
 }
