@@ -229,6 +229,9 @@ public class MainWindowViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The window its dialogs belong to; the active window may be a message window instead.</summary>
+    private MainWindow? OwnWindow => WindowHelper.FindWindow(this);
+
     private Version? AppVersion => Assembly.GetExecutingAssembly().GetName().Version;
     public string? AppVersionText { get; set; }
     public AppSettings AppSettings => _appState.AppSettings;
@@ -274,7 +277,7 @@ public class MainWindowViewModel : ViewModelBase
         {
             if (existing == this)
             {
-                await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.");
+                await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.", OwnWindow);
                 return;
             }
 
@@ -335,7 +338,7 @@ public class MainWindowViewModel : ViewModelBase
                 Exception cause => $"Unable to load Service Bus resources. {cause.Message}"
             };
             LoggingService.Log($"Connection failed: {message}");
-            await MessageBoxHelper.ShowError(message);
+            await MessageBoxHelper.ShowError(message, OwnWindow);
         }
         finally
         {
@@ -541,7 +544,7 @@ public class MainWindowViewModel : ViewModelBase
             source.InvalidateMessages(true);
             LoggingService.Log(
                 $"Error transferring messages in {dlqPath} after {transferCount} confirmed transfers: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not finish transferring DLQ messages: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not finish transferring DLQ messages: {ex.Message}", OwnWindow);
         }
         finally
         {
@@ -553,7 +556,7 @@ public class MainWindowViewModel : ViewModelBase
     }
 
     protected virtual Task<ButtonResult> ConfirmMessageOperation(string title, string message) =>
-        MessageBoxHelper.ShowConfirmation(title, message);
+        MessageBoxHelper.ShowConfirmation(title, message, OwnWindow);
 
     private async Task PurgeMessages(IList? selectedItems, bool isDlq)
     {
@@ -655,7 +658,7 @@ public class MainWindowViewModel : ViewModelBase
             messageCollection.InvalidateMessages(isDlq);
             LoggingService.Log(
                 $"Error purging messages in {purgingPath} after {purgedCount} confirmed removals: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not finish purging messages: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not finish purging messages: {ex.Message}", OwnWindow);
         }
         finally
         {
@@ -691,7 +694,7 @@ public class MainWindowViewModel : ViewModelBase
 
         if (sourceTopic.Subscriptions.Count == 0)
         {
-            await MessageBoxHelper.ShowMessage("Delete subscription", $"'{topic.Name}' has no subscriptions.");
+            await MessageBoxHelper.ShowMessage("Delete subscription", $"'{topic.Name}' has no subscriptions.", OwnWindow);
             return;
         }
 
@@ -740,7 +743,7 @@ public class MainWindowViewModel : ViewModelBase
                 ? $"The subscription change succeeded, but the subscription list could not be refreshed. {ex.Message}"
                 : $"Could not {action} subscription '{subscriptionName}' on topic '{topicName}'. {ex.Message}";
             LoggingService.Log(message);
-            await MessageBoxHelper.ShowError(message);
+            await MessageBoxHelper.ShowError(message, OwnWindow);
         }
         finally
         {

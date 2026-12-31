@@ -16,8 +16,8 @@ public static class MessageBoxHelper
         => await ShowMessageBox(ButtonEnum.Ok, Icon.Error, "Error", message, owner);
 
     // ReSharper disable once UnusedMethodReturnValue.Global
-    public static async Task<ButtonResult> ShowMessage(string title, string message)
-        => await ShowMessageBox(ButtonEnum.Ok, Icon.Info, title, message);
+    public static async Task<ButtonResult> ShowMessage(string title, string message, Window? owner = null)
+        => await ShowMessageBox(ButtonEnum.Ok, Icon.Info, title, message, owner);
 
     public static async Task<bool?> ConfirmClearingTreeFilters()
     {
