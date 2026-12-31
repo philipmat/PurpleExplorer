@@ -261,7 +261,7 @@ public class MainWindowViewModel : ViewModelBase
             UseManagedIdentity = returnedViewModel.UseManagedIdentity
         };
 
-        if (WindowHelper.MainWindowViewModels.FirstOrDefault(viewModel => viewModel.IsConnectedTo(connectionString))
+        if (WindowHelper.MainWindowViewModels.FirstOrDefault(candidate => candidate.IsConnectedTo(connectionString))
             is { } existing)
         {
             if (existing == this)
