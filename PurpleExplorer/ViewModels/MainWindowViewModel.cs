@@ -449,6 +449,13 @@ public class MainWindowViewModel : ViewModelBase
             subscription.InvalidateMessages(false);
     }
 
+    private static string DescribeMessageSelection(int count) => count switch
+    {
+        0 => "ALL the messages",
+        1 => "the selected message",
+        _ => $"the {count} selected messages"
+    };
+
     private async Task TransferDeadletterMessages(IList? selectedItems)
     {
         // Snapshot before showing the dialog: grid selection changes as rows are removed.
@@ -465,12 +472,7 @@ public class MainWindowViewModel : ViewModelBase
         DateTimeOffset expectedCreatedAt = source.CreatedAt;
         string transferTo = queue != null ? queue.Name : $"{topic!.Name}/{subscription!.Name}";
         var dlqPath = $"{transferTo}/$DeadLetterQueue";
-        string transferScope = selectedMessages.Count switch
-        {
-            0 => "ALL the messages",
-            1 => "the selected message",
-            _ => $"the {selectedMessages.Count} selected messages"
-        };
+        string transferScope = DescribeMessageSelection(selectedMessages.Count);
         string selectionWarning = selectedMessages.Count > 0
             ? "\nFinding selected messages can increase the delivery count of other DLQ messages."
             : string.Empty;
@@ -572,12 +574,7 @@ public class MainWindowViewModel : ViewModelBase
         string purgingPath = queue != null ? queue.Name : $"{topic!.Name}/{subscription!.Name}";
         if (isDlq) purgingPath += "/$DeadLetterQueue";
 
-        string purgeScope = selectedMessages.Length switch
-        {
-            0 => "ALL the messages",
-            1 => "the selected message",
-            _ => $"the {selectedMessages.Length} selected messages"
-        };
+        string purgeScope = DescribeMessageSelection(selectedMessages.Length);
         string selectionWarning = selectedMessages.Length > 0
             ? "\nFinding selected messages can increase the delivery count of other messages."
             : string.Empty;
