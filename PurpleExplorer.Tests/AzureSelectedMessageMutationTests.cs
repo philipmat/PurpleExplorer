@@ -88,7 +88,7 @@ public class AzureSelectedMessageMutationTests
     }
 
     [Fact]
-    public async Task PurgeRechecksEachMatchAndReportsOnlyConfirmedCompletion()
+    public async Task PurgeRechecksReceivedBatchBeforeCompletingAnyMatch()
     {
         var receiver = new TestReceiver(10, 20);
         var reported = new List<long>();
@@ -96,10 +96,25 @@ public class AzureSelectedMessageMutationTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => MutationHelper.Purge(
             receiver,
             reported.Add,
-            ReadCreationTimes(OriginalCreationTime, OriginalCreationTime, ReplacementCreationTime)));
+            ReadCreationTimes(OriginalCreationTime, ReplacementCreationTime)));
 
-        Assert.Equal(10, Assert.Single(receiver.CompletedSequences));
-        Assert.Equal(10, Assert.Single(reported));
+        Assert.Equal(1, receiver.ReceiveCount);
+        Assert.Empty(receiver.CompletedSequences);
+        Assert.Empty(reported);
+    }
+
+    [Fact]
+    public async Task PurgeLooksUpCreationTimeOncePerBatch()
+    {
+        var receiver = new TestReceiver(10, 20);
+        var reported = new List<long>();
+
+        // A third lookup would find the queue empty and throw.
+        await MutationHelper.Purge(
+            receiver, reported.Add, ReadCreationTimes(OriginalCreationTime, OriginalCreationTime));
+
+        Assert.Equal([10, 20], receiver.CompletedSequences);
+        Assert.Equal([10, 20], reported);
     }
 
     private static Func<Task<DateTimeOffset>> ReadCreationTimes(params DateTimeOffset[] results)
