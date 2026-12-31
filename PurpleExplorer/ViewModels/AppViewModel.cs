@@ -38,11 +38,11 @@ public class AppViewModel : ViewModelBase
              """);
     }
 
-    /// <summary>Closes every window; closing only the first one would leave the others running.</summary>
+    /// <summary>Closes every window; closing only the first one would leave the others running. A window can object.</summary>
     public void Exit()
     {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.Shutdown();
+            desktop.TryShutdown();
     }
 
     private async Task OpenSettings(bool? columnsForDlq = null)

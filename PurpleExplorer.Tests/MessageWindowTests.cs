@@ -176,6 +176,30 @@ public class MessageWindowTests
     });
 
     [AvaloniaFact]
+    public Task ClosingTheMainWindowAsksBeforeDiscardingEdits() => WithMainWindow(async (main, vm) =>
+    {
+        await Select(vm, vm.FilteredServiceBuses[0].Queues.First(q => q.DlqCount > 0));
+        main.OpenMessageWindow(vm.DlqMessages[0]);
+        var window = Assert.Single(OpenWindows(main));
+        Details(window).EditContentCommand.Execute(null);
+        Details(window).EditedContent += " changed";
+
+        main.AllowClose = false;
+        main.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, main.CloseConfirmations);
+        Assert.True(main.IsVisible);
+        Assert.True(window.IsVisible);
+
+        main.AllowClose = true;
+        main.Close();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, main.CloseConfirmations);
+        Assert.False(main.IsVisible);
+        Assert.False(window.IsVisible);
+    });
+
+    [AvaloniaFact]
     public Task NewWindowTakesAFreeCascadePosition() => WithMainWindow(async (main, vm) =>
     {
         await Select(vm, vm.FilteredServiceBuses[0].Queues.First(q => q.MessageCount > 2));
@@ -280,7 +304,7 @@ public class MessageWindowTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static async Task WithMainWindow(Func<MainWindow, MainWindowViewModel, Task> test)
+    private static async Task WithMainWindow(Func<TestMainWindow, MainWindowViewModel, Task> test)
     {
         var state = new AppState();
         state.AppSettings.MessageRetrievalPolicy = MessageRetrievalPolicy.EveryTime;
@@ -289,7 +313,7 @@ public class MessageWindowTests
         Locator.CurrentMutable.RegisterConstant(new DemoQueueHelper(bus, state.AppSettings), typeof(IQueueHelper));
         Locator.CurrentMutable.RegisterConstant(new DemoTopicHelper(bus, state.AppSettings), typeof(ITopicHelper));
         var vm = new MainWindowViewModel();
-        var main = new MainWindow { PromptForConnectionOnOpen = false, DataContext = vm };
+        var main = new TestMainWindow { PromptForConnectionOnOpen = false, DataContext = vm };
         try
         {
             main.Show();
@@ -298,10 +322,26 @@ public class MessageWindowTests
         }
         finally
         {
+            main.AllowClose = true;
             main.Close();
+            Dispatcher.UIThread.RunJobs();
             Locator.CurrentMutable.UnregisterCurrent(typeof(ITopicHelper));
             Locator.CurrentMutable.UnregisterCurrent(typeof(IQueueHelper));
             Locator.CurrentMutable.UnregisterCurrent(typeof(IAppState));
+        }
+    }
+
+    private sealed class TestMainWindow : MainWindow
+    {
+        public bool AllowClose { get; set; } = true;
+        public int CloseConfirmations { get; private set; }
+
+        protected override async Task<bool> ConfirmClose(string message)
+        {
+            CloseConfirmations++;
+            // Like the real dialog, answer only after the closing event has returned.
+            await Task.Yield();
+            return AllowClose;
         }
     }
 

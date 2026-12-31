@@ -1,9 +1,11 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using MsBox.Avalonia.Enums;
 
 namespace PurpleExplorer.Views;
 
@@ -21,6 +23,7 @@ public class MainWindow : Window
     private MessageGridColumns? _activeColumns;
     private MessageGridColumns? _dlqColumns;
     private bool _isClearingSelection;
+    private bool _isConfirmingClose;
 
     public MainWindow()
     {
@@ -35,7 +38,7 @@ public class MainWindow : Window
         if (!OperatingSystem.IsMacOS()) AddHandler(KeyDownEvent, ExportShortcut_KeyDown, RoutingStrategies.Tunnel);
         Opened += MainWindow_Opened;
         Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
-        Closing += (_, _) => _viewModel?.RememberTreeFilter();
+        Closing += MainWindow_Closing;
         Closed += (_, _) =>
         {
             DetachMessageColumns();
@@ -47,6 +50,12 @@ public class MainWindow : Window
 
     /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
     public bool PromptForConnectionOnOpen { get; init; } = true;
+
+    /// <summary>Whether the user agreed to close this window despite unsaved edits or a running action.</summary>
+    internal bool IsCloseConfirmed { get; private set; }
+
+    protected virtual async Task<bool> ConfirmClose(string message) =>
+        await MessageBoxHelper.ShowConfirmation("Close window", message, this) == ButtonResult.Yes;
 
     /// <summary>
     ///     Opens a message in a new window or in the open one, depending on <see cref="AppSettings.MessageWindow" />.
@@ -298,6 +307,37 @@ public class MainWindow : Window
         return new PixelPoint(
             Math.Max(area.X, Math.Min(position.X, area.Right - size.Width)),
             Math.Max(area.Y, Math.Min(position.Y, area.Bottom - size.Height)));
+    }
+
+    /// <summary>Closing this window closes its message windows, so their unsaved edits and running actions need a yes.</summary>
+    private async void MainWindow_Closing(object? sender, WindowClosingEventArgs e)
+    {
+        _viewModel?.RememberTreeFilter();
+        if (IsCloseConfirmed || !MessageWindows.Any(window => window.Opener == this && window.HasPendingWork)) return;
+
+        e.Cancel = true;
+        if (_isConfirmingClose) return;
+
+        _isConfirmingClose = true;
+        try
+        {
+            if (!await ConfirmClose(
+                    "Message windows opened from this window have unsaved edits or an action in progress.\n" +
+                    "Closing discards the edits, and quitting during an action can leave it half done, such as a " +
+                    "message resubmitted but not removed from the dead-letter queue.\n\nClose anyway?")) return;
+
+            IsCloseConfirmed = true;
+            if (e.CloseReason == WindowCloseReason.ApplicationShutdown &&
+                Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                desktop.TryShutdown();
+            else
+                Close();
+        }
+        finally
+        {
+            IsCloseConfirmed = false;
+            _isConfirmingClose = false;
+        }
     }
 
     private void CloseMessageWindows()

@@ -43,7 +43,9 @@ Purple Explorer is a cross-platform desktop application built with modern .NET v
   message properties, application properties (headers) and dead-letter reason.
   Each message opens in its own window, so several active and dead-letter messages can be open side by side.
   To use a single window instead, set **Settings → Message content → Open messages in** to **The same window**;
-  a window with unsaved edits or an action in progress is kept, and the message opens in another one
+  a window with unsaved edits or an action in progress is kept, and the message opens in another one.
+  Closing the main window also closes its message windows, after a confirmation if any has unsaved edits or an
+  action in progress
 - **Copy** — copy most details from windows (message body, dead-letter reason, etc.)
 - **Send** — send a new message, including application properties
 - **Saved messages** — save messages to send them again quickly
