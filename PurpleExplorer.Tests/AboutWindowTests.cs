@@ -29,7 +29,7 @@ public class AboutWindowTests
             string?[] texts = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
             Assert.Contains("https://github.com/philipmat/PurpleExplorer", texts);
             Assert.Contains($"Purple Explorer v{viewModel.AppVersionText}", texts);
-            Assert.Contains("MIT Licensed", texts);
+            Assert.Contains("(Windows, macOS, Linux) / MIT Licensed", texts);
         }
         finally
         {
