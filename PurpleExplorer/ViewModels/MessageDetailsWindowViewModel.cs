@@ -268,11 +268,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
     }
 
-    private static void CloseWindow(Window window)
-    {
-        // _loggingService.Log("Closing window");
-        window.Close();
-    }
+    private static void CloseWindow(Window window) => window.Close();
 
     private async Task ResubmitMessage(Window window)
     {
