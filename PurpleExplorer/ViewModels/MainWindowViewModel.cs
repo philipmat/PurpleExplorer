@@ -774,6 +774,23 @@ public class MainWindowViewModel : ViewModelBase
             ConnectionString = serviceBusResource.ConnectionString
         };
         bool resourceMatches = serviceBusResource.Name != null && Matches(serviceBusResource.Name);
+        List<ServiceBusTopic> visibleTopics = FilterTopics(serviceBusResource, filteredResource, resourceMatches);
+        List<ServiceBusQueue> visibleQueues = FilterQueues(serviceBusResource, filteredResource, resourceMatches);
+
+        UpdateTreeItems(filteredResource.Topics, visibleTopics, item => item.Name);
+        UpdateTreeItems(filteredResource.Queues, visibleQueues, item => item.Name);
+        filteredResource.UpdateEntityCounts(serviceBusResource.Queues.Count, serviceBusResource.Topics.Count);
+
+        bool isVisible = visibleTopics.Count > 0 || visibleQueues.Count > 0 ||
+                         (resourceMatches && !ShowDlqOnly && !ShowEntriesWithMessages);
+        SetTreeResourceVisibility(filteredResource, visibleResource != null, isVisible);
+
+        ValidateCurrentSelection(serviceBusResource, filteredResource, isVisible);
+    }
+
+    private List<ServiceBusTopic> FilterTopics(
+        ServiceBusResource serviceBusResource, ServiceBusResource filteredResource, bool resourceMatches)
+    {
         var visibleTopics = new List<ServiceBusTopic>();
 
         foreach (ServiceBusTopic topic in serviceBusResource.Topics)
@@ -795,6 +812,12 @@ public class MainWindowViewModel : ViewModelBase
             visibleTopics.Add(filteredTopic);
         }
 
+        return visibleTopics;
+    }
+
+    private List<ServiceBusQueue> FilterQueues(
+        ServiceBusResource serviceBusResource, ServiceBusResource filteredResource, bool resourceMatches)
+    {
         List<ServiceBusQueue> visibleQueues = [.. serviceBusResource.Queues.Where(queue =>
                 (resourceMatches || Matches(queue.Name)) &&
                 (!ShowDlqOnly || queue.DlqCount > 0) &&
@@ -802,14 +825,12 @@ public class MainWindowViewModel : ViewModelBase
         foreach (ServiceBusQueue queue in visibleQueues)
             queue.ServiceBus = filteredResource;
 
-        UpdateTreeItems(filteredResource.Topics, visibleTopics, item => item.Name);
-        UpdateTreeItems(filteredResource.Queues, visibleQueues, item => item.Name);
-        filteredResource.UpdateEntityCounts(serviceBusResource.Queues.Count, serviceBusResource.Topics.Count);
+        return visibleQueues;
+    }
 
-        bool isVisible = visibleTopics.Count > 0 || visibleQueues.Count > 0 ||
-                         (resourceMatches && !ShowDlqOnly && !ShowEntriesWithMessages);
-        SetTreeResourceVisibility(filteredResource, visibleResource != null, isVisible);
-
+    private void ValidateCurrentSelection(
+        ServiceBusResource serviceBusResource, ServiceBusResource filteredResource, bool isVisible)
+    {
         if (ReferenceEquals(serviceBusResource.ConnectionString, SelectedServiceBusConnection) &&
             (!isVisible ||
              (CurrentQueue != null && !filteredResource.Queues.Contains(CurrentQueue)) ||
