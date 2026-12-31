@@ -229,6 +229,9 @@ public class MainWindowViewModel : ViewModelBase
         }
     }
 
+    /// <summary>The window its dialogs belong to; the active window may be a message window instead.</summary>
+    private MainWindow? OwnWindow => WindowHelper.FindWindow(this);
+
     private Version? AppVersion => Assembly.GetExecutingAssembly().GetName().Version;
     public string? AppVersionText { get; set; }
     public AppSettings AppSettings => _appState.AppSettings;
@@ -274,7 +277,7 @@ public class MainWindowViewModel : ViewModelBase
         {
             if (existing == this)
             {
-                await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.");
+                await MessageBoxHelper.ShowMessage("Duplicate connection", "This connection is already open.", OwnWindow);
                 return;
             }
 
@@ -335,7 +338,7 @@ public class MainWindowViewModel : ViewModelBase
                 Exception cause => $"Unable to load Service Bus resources. {cause.Message}"
             };
             LoggingService.Log($"Connection failed: {message}");
-            await MessageBoxHelper.ShowError(message);
+            await MessageBoxHelper.ShowError(message, OwnWindow);
         }
         finally
         {
@@ -365,6 +368,29 @@ public class MainWindowViewModel : ViewModelBase
         if ((ShowEntriesWithMessages || ShowDlqOnly) &&
             SelectedServiceBusConnection is { } connection && FindConnectedServiceBus(connection) is { } resource)
             FilterServiceBus(resource);
+    }
+
+    /// <summary>
+    ///     Brings this window up to date after an action in a message window. By then another entity may be selected,
+    ///     or the list reloaded with new instances of the same messages.
+    /// </summary>
+    public void OnMessageOperationCompleted(MessageDetailsWindowViewModel details)
+    {
+        if (details is { MessageDeleted: true, CurrentMessage: { } message, MessageEntity: { } entity } &&
+            ReferenceEquals(entity, CurrentMessageCollection) && entity.CreatedAt == details.MessageEntityCreatedAt)
+        {
+            ObservableCollection<Message> visibleMessages = message.IsDlq ? DlqMessages : Messages;
+            if (visibleMessages.FirstOrDefault(item => item.SequenceNumber == message.SequenceNumber) is { } removed)
+            {
+                visibleMessages.Remove(removed);
+                if (CurrentMessage == removed) CurrentMessage = null;
+            }
+        }
+
+        // The message may belong to a namespace other than the selected one.
+        if (ShowEntriesWithMessages || ShowDlqOnly) FilterTree();
+        RefreshTabHeaders();
+        RefreshRetrievalStatuses();
     }
 
     private async Task AddMessage()
@@ -411,6 +437,11 @@ public class MainWindowViewModel : ViewModelBase
             }
 
             LoggingService.Log("Message sent");
+        }
+        catch (Exception ex)
+        {
+            LoggingService.Log($"Error sending message: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not send the message: {ex.Message}", OwnWindow);
         }
         finally
         {
@@ -475,30 +506,33 @@ public class MainWindowViewModel : ViewModelBase
 
             LoggingService.Log($"Transferring {transferScope} in {dlqPath}... (might take some time)");
             if (selectedMessages.Count > 0)
-                foreach (Message message in selectedMessages)
+                await source.RunExclusive(async () =>
                 {
-                    if (queue != null)
-                        await _queueHelper.ResubmitDlqMessage(connectionString, queue.Name, message, expectedCreatedAt);
-                    else
-                        await _topicHelper.ResubmitDlqMessage(
-                            connectionString,
-                            topic!.Name,
-                            subscription!.Name,
-                            message,
-                            expectedCreatedAt);
+                    foreach (Message message in selectedMessages)
+                    {
+                        if (queue != null)
+                            await _queueHelper.ResubmitDlqMessage(connectionString, queue.Name, message, expectedCreatedAt);
+                        else
+                            await _topicHelper.ResubmitDlqMessage(
+                                connectionString,
+                                topic!.Name,
+                                subscription!.Name,
+                                message,
+                                expectedCreatedAt);
 
-                    transferCount++;
-                    source.RemoveConfirmedMessage(message, expectedCreatedAt);
-                    DlqMessages.Remove(message);
-                    if (CurrentMessage == message) CurrentMessage = null;
-                    RefreshTabHeaders();
-                }
+                        transferCount++;
+                        source.RemoveConfirmedMessage(message, expectedCreatedAt);
+                        DlqMessages.Remove(message);
+                        if (CurrentMessage == message) CurrentMessage = null;
+                        RefreshTabHeaders();
+                    }
+                });
             else
             {
                 source.InvalidateMessages(true);
-                transferCount = queue != null
+                await source.RunExclusive(async () => transferCount = queue != null
                     ? await _queueHelper.TransferDlqMessages(connectionString, queue.Name)
-                    : await _topicHelper.TransferDlqMessages(connectionString, topic!.Name, subscription!.Name);
+                    : await _topicHelper.TransferDlqMessages(connectionString, topic!.Name, subscription!.Name));
                 source.ClearDlqMessages();
                 if (queue == CurrentQueue && subscription == CurrentSubscription)
                 {
@@ -515,7 +549,7 @@ public class MainWindowViewModel : ViewModelBase
             source.InvalidateMessages(true);
             LoggingService.Log(
                 $"Error transferring messages in {dlqPath} after {transferCount} confirmed transfers: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not finish transferring DLQ messages: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not finish transferring DLQ messages: {ex.Message}", OwnWindow);
         }
         finally
         {
@@ -527,7 +561,7 @@ public class MainWindowViewModel : ViewModelBase
     }
 
     protected virtual Task<ButtonResult> ConfirmMessageOperation(string title, string message) =>
-        MessageBoxHelper.ShowConfirmation(title, message);
+        MessageBoxHelper.ShowConfirmation(title, message, OwnWindow);
 
     private async Task PurgeMessages(IList? selectedItems, bool isDlq)
     {
@@ -584,23 +618,22 @@ public class MainWindowViewModel : ViewModelBase
                     if (CurrentMessage == message) CurrentMessage = null;
                 }
 
-                if (queue != null)
-                    await _queueHelper.PurgeSelectedMessages(
+                await messageCollection.RunExclusive(() => queue != null
+                    ? _queueHelper.PurgeSelectedMessages(
                         connectionString,
                         queue.Name,
                         isDlq,
                         messagesBySequenceNumber.Keys,
                         OnMessagePurged,
-                        expectedCreatedAt);
-                else
-                    await _topicHelper.PurgeSelectedMessages(
+                        expectedCreatedAt)
+                    : _topicHelper.PurgeSelectedMessages(
                         connectionString,
                         topic!.Name,
                         subscription!.Name,
                         isDlq,
                         messagesBySequenceNumber.Keys,
                         OnMessagePurged,
-                        expectedCreatedAt);
+                        expectedCreatedAt));
 
                 if (purgedCount != selectedMessages.Length)
                     throw new InvalidOperationException(
@@ -609,9 +642,9 @@ public class MainWindowViewModel : ViewModelBase
             else
             {
                 messageCollection.InvalidateMessages(isDlq);
-                purgedCount = queue != null
+                await messageCollection.RunExclusive(async () => purgedCount = queue != null
                     ? await _queueHelper.PurgeMessages(connectionString, queue.Name, isDlq)
-                    : await _topicHelper.PurgeMessages(connectionString, topic!.Name, subscription!.Name, isDlq);
+                    : await _topicHelper.PurgeMessages(connectionString, topic!.Name, subscription!.Name, isDlq));
 
                 // A receive can return empty while deferred or locked messages remain peekable.
                 messageCollection.GetMessageSnapshot(isDlq).Clear();
@@ -630,7 +663,7 @@ public class MainWindowViewModel : ViewModelBase
             messageCollection.InvalidateMessages(isDlq);
             LoggingService.Log(
                 $"Error purging messages in {purgingPath} after {purgedCount} confirmed removals: {ex.Message}");
-            await MessageBoxHelper.ShowError($"Could not finish purging messages: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not finish purging messages: {ex.Message}", OwnWindow);
         }
         finally
         {
@@ -666,7 +699,7 @@ public class MainWindowViewModel : ViewModelBase
 
         if (sourceTopic.Subscriptions.Count == 0)
         {
-            await MessageBoxHelper.ShowMessage("Delete subscription", $"'{topic.Name}' has no subscriptions.");
+            await MessageBoxHelper.ShowMessage("Delete subscription", $"'{topic.Name}' has no subscriptions.", OwnWindow);
             return;
         }
 
@@ -715,7 +748,7 @@ public class MainWindowViewModel : ViewModelBase
                 ? $"The subscription change succeeded, but the subscription list could not be refreshed. {ex.Message}"
                 : $"Could not {action} subscription '{subscriptionName}' on topic '{topicName}'. {ex.Message}";
             LoggingService.Log(message);
-            await MessageBoxHelper.ShowError(message);
+            await MessageBoxHelper.ShowError(message, OwnWindow);
         }
         finally
         {
@@ -1110,7 +1143,13 @@ public class MainWindowViewModel : ViewModelBase
                 ServiceBusQueue queue => await _queueHelper.GetMessages(connection, queue.Name, options),
                 _ => throw new InvalidOperationException("Select a queue or subscription.")
             };
-            if (!snapshot.TryStore(generation, messages, retrieveAll, limit, order)) return;
+            if (!snapshot.TryStore(generation, messages, retrieveAll, limit, order))
+            {
+                LoggingService.Log(
+                    $"Discarded retrieved {(isDlq ? "dead-letter " : "")}messages: the list changed during retrieval.");
+                return;
+            }
+
             LogMessageLoad(entity, isDlq, fromCache: false);
             if (ReferenceEquals(entity, CurrentMessageCollection)) ShowSnapshot(entity, isDlq);
         }

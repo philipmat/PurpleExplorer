@@ -95,13 +95,6 @@ public abstract class BaseHelper
             .ToList();
     }
 
-    internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
-    {
-        if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
-            throw new InvalidOperationException(
-                "The selected queue or subscription could not be verified. Refresh the messages and try again.");
-    }
-
     protected static async Task DeadLetterBySequenceNumber(
         ServiceBusReceiver receiver,
         int batchSize,
@@ -193,12 +186,16 @@ public abstract class BaseHelper
                 await receiver.ReceiveMessagesAsync(batchSize, TimeSpan.FromSeconds(5));
             if (messages.Count == 0) break;
 
-            foreach (ServiceBusReceivedMessage message in messages)
-            {
-                // Abandoning a nonmatching message here could redeliver it during the scan.
-                if (!remaining.Contains(message.SequenceNumber)) continue;
+            // Abandoning the nonmatching messages here could redeliver them during the scan.
+            ServiceBusReceivedMessage[] matches =
+                messages.Where(message => remaining.Contains(message.SequenceNumber)).ToArray();
+            if (matches.Length == 0) continue;
 
-                EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+            // Once per batch: a lookup per message could outlast the batch's locks. Locks taken from an entity
+            // replaced after this check cannot complete messages in its replacement.
+            EnsureEntityCreationTime(expectedCreatedAt, await getCurrentCreatedAt());
+            foreach (ServiceBusReceivedMessage message in matches)
+            {
                 await receiver.CompleteMessageAsync(message);
                 remaining.Remove(message.SequenceNumber);
                 onMessagePurged(message.SequenceNumber);
@@ -253,6 +250,13 @@ public abstract class BaseHelper
         }
 
         return sentCount;
+    }
+
+    internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
+    {
+        if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
+            throw new InvalidOperationException(
+                "The selected queue or subscription could not be verified. Refresh the messages and try again.");
     }
 
     private static async Task<ServiceBusReceivedMessage> FindSelectedMessage(

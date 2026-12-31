@@ -1,14 +1,21 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using MsBox.Avalonia.Enums;
 
 namespace PurpleExplorer.Views;
 
 public class MainWindow : Window
 {
+    private const int CascadeLength = 8;
+
+    // Shared by all main windows, so that reusing the message window leaves only one in the whole app.
+    private static readonly List<MessageDetailsWindow> MessageWindows = [];
+
     private readonly MenuFlyout _treeFilterHistory;
     private readonly ObservableCollection<MenuItem> _treeFilterItems = [];
 
@@ -16,6 +23,7 @@ public class MainWindow : Window
     private MessageGridColumns? _activeColumns;
     private MessageGridColumns? _dlqColumns;
     private bool _isClearingSelection;
+    private bool _isConfirmingClose;
 
     public MainWindow()
     {
@@ -30,10 +38,11 @@ public class MainWindow : Window
         if (!OperatingSystem.IsMacOS()) AddHandler(KeyDownEvent, ExportShortcut_KeyDown, RoutingStrategies.Tunnel);
         Opened += MainWindow_Opened;
         Activated += (_, _) => WindowHelper.OnMainWindowActivated(this);
-        Closing += (_, _) => _viewModel?.RememberTreeFilter();
+        Closing += MainWindow_Closing;
         Closed += (_, _) =>
         {
             DetachMessageColumns();
+            CloseMessageWindows();
             WindowHelper.OnMainWindowClosed(this);
         };
         DataContextChanged += MainWindow_DataContextChanged;
@@ -41,6 +50,56 @@ public class MainWindow : Window
 
     /// <summary>Whether to show the Connect dialog once the window opens; off for windows opened for a connection.</summary>
     public bool PromptForConnectionOnOpen { get; init; } = true;
+
+    /// <summary>Whether the user agreed to close this window despite unsaved edits or a running action.</summary>
+    internal bool IsCloseConfirmed { get; private set; }
+
+    protected virtual async Task<bool> ConfirmClose(string message) =>
+        await MessageBoxHelper.ShowConfirmation("Close window", message, this) == ButtonResult.Yes;
+
+    /// <summary>
+    ///     Opens a message in a new window or in the open one, depending on <see cref="AppSettings.MessageWindow" />.
+    ///     A window already showing the message is brought forward instead.
+    /// </summary>
+    internal void OpenMessageWindow(Message message)
+    {
+        if (DataContext is not MainWindowViewModel mainWindowViewModel) return;
+
+        MessageDetailsWindowViewModel viewModel = new(loggingService: mainWindowViewModel.LoggingService,
+            invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
+        {
+            CurrentMessage = message,
+            Subscription = mainWindowViewModel.CurrentSubscription,
+            Queue = mainWindowViewModel.CurrentQueue,
+            MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
+                ?? mainWindowViewModel.CurrentQueue?.CreatedAt
+        };
+
+        if (MessageWindows.FirstOrDefault(open => IsSameMessage(open.DataContext, viewModel)) is { } existing)
+        {
+            BringForward(existing);
+            return;
+        }
+
+        viewModel.MessageOperationCompleted += (_, _) => mainWindowViewModel.OnMessageOperationCompleted(viewModel);
+
+        if (mainWindowViewModel.AppSettings.MessageWindow == MessageWindowPreference.ReuseWindow &&
+            MessageWindows.LastOrDefault(open =>
+                open.DataContext is MessageDetailsWindowViewModel { CanBeReplaced: true }) is { } reusable)
+        {
+            reusable.SetMessage(viewModel, this);
+            BringForward(reusable);
+            return;
+        }
+
+        // Shown without an owner: an owned window would always stay above this one.
+        var window = new MessageDetailsWindow { CascadeSlot = NextCascadeSlot() };
+        window.SetMessage(viewModel, this);
+        window.Position = GetMessageWindowPosition(window);
+        window.Closed += (_, _) => MessageWindows.Remove(window);
+        MessageWindows.Add(window);
+        window.Show();
+    }
 
     private void TreeFilterShortcut_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -209,37 +268,83 @@ public class MainWindow : Window
         }
     }
 
-    // TODO: catch exceptions inside the method and log to console
-    private async void MessagesGrid_DoubleTapped(object? sender, TappedEventArgs e)
+    private void MessagesGrid_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is not DataGrid grid) return;
+        if (sender is DataGrid { SelectedItem: Message message }) OpenMessageWindow(message);
+    }
 
-        if (DataContext is not MainWindowViewModel mainWindowViewModel) return;
+    private static void BringForward(Window window)
+    {
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
 
-        if (grid.SelectedItem == null) return;
+    private static bool IsSameMessage(object? openDataContext, MessageDetailsWindowViewModel candidate) =>
+        openDataContext is MessageDetailsWindowViewModel open &&
+        ReferenceEquals(open.MessageEntity, candidate.MessageEntity) &&
+        open.MessageEntityCreatedAt == candidate.MessageEntityCreatedAt &&
+        open.CurrentMessage?.IsDlq == candidate.CurrentMessage?.IsDlq &&
+        open.CurrentMessage?.SequenceNumber == candidate.CurrentMessage?.SequenceNumber;
 
-        MessageDetailsWindowViewModel viewModal = new(loggingService: mainWindowViewModel.LoggingService,
-            invalidateTopicMessages: mainWindowViewModel.InvalidateTopicMessages)
+    /// <summary>The first cascade position without an open window; positions repeat once all are taken.</summary>
+    private static int NextCascadeSlot() =>
+        Enumerable.Range(0, CascadeLength)
+            .Except(MessageWindows.Select(window => window.CascadeSlot))
+            .DefaultIfEmpty(MessageWindows.Count % CascadeLength)
+            .First();
+
+    /// <summary>Centers a message window over this one, stepped so that several open windows do not hide each other.</summary>
+    private PixelPoint GetMessageWindowPosition(MessageDetailsWindow window)
+    {
+        const int cascadeStep = 28;
+        double offset = window.CascadeSlot * cascadeStep;
+        PixelSize size = PixelSize.FromSize(new Size(window.Width, window.Height), DesktopScaling);
+        PixelPoint position = Position + PixelPoint.FromPoint(
+            new Point((Bounds.Width - window.Width) / 2 + offset, (Bounds.Height - window.Height) / 2 + offset),
+            DesktopScaling);
+        if (Screens.ScreenFromWindow(this)?.WorkingArea is not { } area) return position;
+
+        return new PixelPoint(
+            Math.Max(area.X, Math.Min(position.X, area.Right - size.Width)),
+            Math.Max(area.Y, Math.Min(position.Y, area.Bottom - size.Height)));
+    }
+
+    /// <summary>Closing this window closes its message windows, so their unsaved edits and running actions need a yes.</summary>
+    private async void MainWindow_Closing(object? sender, WindowClosingEventArgs e)
+    {
+        _viewModel?.RememberTreeFilter();
+        if (IsCloseConfirmed || !MessageWindows.Any(window => window.Opener == this && window.HasPendingWork)) return;
+
+        e.Cancel = true;
+        if (_isConfirmingClose) return;
+
+        _isConfirmingClose = true;
+        try
         {
-            CurrentMessage = grid.SelectedItem as Message,
-            Subscription = mainWindowViewModel.CurrentSubscription,
-            Queue = mainWindowViewModel.CurrentQueue,
-            MessageEntityCreatedAt = mainWindowViewModel.CurrentSubscription?.CreatedAt
-                ?? mainWindowViewModel.CurrentQueue?.CreatedAt
-        };
+            if (!await ConfirmClose(
+                    "Message windows opened from this window have unsaved edits or an action in progress.\n" +
+                    "Closing discards the edits, and quitting during an action can leave it half done, such as a " +
+                    "message resubmitted but not removed from the dead-letter queue.\n\nClose anyway?")) return;
 
-        await ModalWindowHelper.ShowModalWindow<MessageDetailsWindow, MessageDetailsWindowViewModel>(viewModal);
-
-        if (viewModal.MessageDeleted && viewModal.CurrentMessage is { } deletedMessage)
-        {
-            if (deletedMessage.IsDlq)
-                mainWindowViewModel.DlqMessages.Remove(deletedMessage);
+            IsCloseConfirmed = true;
+            if (e.CloseReason == WindowCloseReason.ApplicationShutdown &&
+                Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                desktop.TryShutdown();
             else
-                mainWindowViewModel.Messages.Remove(deletedMessage);
-            mainWindowViewModel.RefreshMessageFilterResults();
-            mainWindowViewModel.RefreshTabHeaders();
+                Close();
         }
-        mainWindowViewModel.RefreshRetrievalStatuses();
+        finally
+        {
+            IsCloseConfirmed = false;
+            _isConfirmingClose = false;
+        }
+    }
+
+    private void CloseMessageWindows()
+    {
+        // Closing a window removes it from the list.
+        foreach (MessageDetailsWindow window in MessageWindows.Where(window => window.Opener == this).ToArray())
+            window.Close();
     }
 
     private void MessagesGrid_Tapped(object sender, TappedEventArgs e)

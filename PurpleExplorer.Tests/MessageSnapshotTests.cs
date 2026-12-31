@@ -75,6 +75,9 @@ public class MessageSnapshotTests
         if (dlq) entity.RemoveDlqMessage(42); else entity.RemoveMessage(42);
         Assert.True(snapshot.IsUsable(100, MessageFetchOrder.Earliest));
         Assert.False(snapshot.TryStore(request, [], true, 100, MessageFetchOrder.Earliest));
+        // The dropped results leave the list out of date.
+        Assert.True(snapshot.Invalid);
+        snapshot.Store([], false, 100, MessageFetchOrder.Earliest);
         request = snapshot.BeginRequest();
         if (dlq) entity.ClearDlqMessages(); else entity.ClearMessages();
         Assert.True(snapshot.IsUsable(100, MessageFetchOrder.Earliest));
@@ -98,6 +101,33 @@ public class MessageSnapshotTests
         Assert.Empty(snapshot.Messages);
         Assert.Equal(retrieveAll, snapshot.IsUsable(1, MessageFetchOrder.Earliest));
         Assert.False(snapshot.TryStore(request, [], true, 1, MessageFetchOrder.Earliest));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConfirmedRemovalLowersCountWhenMessageLeftTheLoadedPage(bool dlq)
+    {
+        var entity = new TestCollection { MessageCount = 5, DlqCount = 5 };
+        var received = Azure.Messaging.ServiceBus.ServiceBusModelFactory.ServiceBusReceivedMessage(sequenceNumber: 42);
+
+        entity.RemoveConfirmedMessage(new Message(received, dlq), entity.CreatedAt);
+
+        Assert.Equal(dlq ? 5 : 4, entity.MessageCount);
+        Assert.Equal(dlq ? 4 : 5, entity.DlqCount);
+    }
+
+    [Fact]
+    public async Task SecondOperationOnTheSameEntityIsRejectedUntilTheFirstEnds()
+    {
+        var entity = new TestCollection();
+        var pending = new TaskCompletionSource();
+        Task first = entity.RunExclusive(() => pending.Task);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => entity.RunExclusive(() => Task.CompletedTask));
+        pending.SetException(new TimeoutException());
+        await Assert.ThrowsAsync<TimeoutException>(() => first);
+        await entity.RunExclusive(() => Task.CompletedTask);
     }
 
     private sealed class TestCollection : MessageCollection;

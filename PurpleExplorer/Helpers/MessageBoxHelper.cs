@@ -8,16 +8,16 @@ namespace PurpleExplorer.Helpers;
 
 public static class MessageBoxHelper
 {
-    public static async Task<ButtonResult> ShowConfirmation(string title, string message)
-        => await ShowMessageBox(ButtonEnum.YesNo, Icon.Warning, title, message);
+    public static async Task<ButtonResult> ShowConfirmation(string title, string message, Window? owner = null)
+        => await ShowMessageBox(ButtonEnum.YesNo, Icon.Warning, title, message, owner);
 
     // ReSharper disable once UnusedMethodReturnValue.Global
-    public static async Task<ButtonResult> ShowError(string message)
-        => await ShowMessageBox(ButtonEnum.Ok, Icon.Error, "Error", message);
+    public static async Task<ButtonResult> ShowError(string message, Window? owner = null)
+        => await ShowMessageBox(ButtonEnum.Ok, Icon.Error, "Error", message, owner);
 
     // ReSharper disable once UnusedMethodReturnValue.Global
-    public static async Task<ButtonResult> ShowMessage(string title, string message)
-        => await ShowMessageBox(ButtonEnum.Ok, Icon.Info, title, message);
+    public static async Task<ButtonResult> ShowMessage(string title, string message, Window? owner = null)
+        => await ShowMessageBox(ButtonEnum.Ok, Icon.Info, title, message, owner);
 
     public static async Task<bool?> ConfirmClearingTreeFilters()
     {
@@ -108,7 +108,13 @@ public static class MessageBoxHelper
         await box.ShowWindowAsync();
     }
 
-    private static async Task<ButtonResult> ShowMessageBox(ButtonEnum buttons, Icon icon, string title, string message)
+    /// <param name="owner">The window the box belongs to; when null or already closed, the active window is used.</param>
+    private static async Task<ButtonResult> ShowMessageBox(
+        ButtonEnum buttons,
+        Icon icon,
+        string title,
+        string message,
+        Window? owner = null)
     {
         IMsBox<ButtonResult> box = MessageBoxManager.GetMessageBoxStandard(
             new MessageBoxStandardParams
@@ -121,8 +127,9 @@ public static class MessageBoxHelper
                 WindowStartupLocation = WindowStartupLocation.CenterOwner
             });
 
-        if (WindowHelper.GetDialogOwner() is { } owner)
-            return await box.ShowWindowDialogAsync(owner);
+        Window? dialogOwner = owner is { IsVisible: true } ? owner : WindowHelper.GetDialogOwner();
+        if (dialogOwner != null)
+            return await box.ShowWindowDialogAsync(dialogOwner);
 
         return ButtonResult.None;
     }

@@ -390,6 +390,17 @@
                             <StackPanel>
                                 <Border Classes="row">
                                     <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock x:Name="MessageWindowLabel" Text="Open messages in" />
+                                        <ComboBox x:Name="MessageWindowComboBox" Grid.Column="1" Classes="value"
+                                                  AutomationProperties.LabeledBy="{Binding #MessageWindowLabel}"
+                                                  ItemsSource="{x:Static views:AppSettingsWindow.MessageWindowOptions}"
+                                                  DisplayMemberBinding="{Binding Value}"
+                                                  SelectedValueBinding="{Binding Key}"
+                                                  SelectedValue="{Binding AppSettings.MessageWindow, Mode=TwoWay}" />
+                                    </Grid>
+                                </Border>
+                                <Border Classes="row">
+                                    <Grid ColumnDefinitions="*,Auto">
                                         <TextBlock x:Name="MessageContentFontLabel" Text="Content font" />
                                         <ComboBox Grid.Column="1" Classes="value"
                                                   AutomationProperties.LabeledBy="{Binding #MessageContentFontLabel}"
