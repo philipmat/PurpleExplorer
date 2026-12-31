@@ -87,14 +87,15 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="100" />
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="100" MinHeight="40" />
         </Grid.RowDefinitions>
 
         <!-- Hides itself when the menu is exported to the OS menu bar (macOS). -->
         <NativeMenuBar Grid.Row="0" />
 
-        <Grid Grid.Row="0" Grid.RowSpan="4" Background="#80000000" IsVisible="{Binding IsBusy}" ZIndex="100">
+        <Grid Grid.Row="0" Grid.RowSpan="5" Background="#80000000" IsVisible="{Binding IsBusy}" ZIndex="100">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                 <ProgressBar IsIndeterminate="True" Width="200" Height="20" />
                 <TextBlock Text="Loading..." HorizontalAlignment="Center" Foreground="White" Margin="0,10,0,0"
@@ -377,10 +378,10 @@
             </Grid>
         </DockPanel>
 
-        <DockPanel Grid.Column="0" Grid.Row="3" Dock="Bottom">
-            <TextBox AcceptsReturn="True" BorderThickness="0,3,0,0" HorizontalAlignment="Stretch" IsReadOnly="True"
-                     Name="LogBox" PlaceholderText="logs ..." ScrollViewer.VerticalScrollBarVisibility="Auto"
-                     Text="{Binding LoggingService.Logs}" TextChanged="LogBox_TextChanged" />
-        </DockPanel>
+        <GridSplitter Grid.Row="3" Name="LogSplitter" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                      HorizontalAlignment="Stretch" Height="6" />
+        <TextBox Grid.Row="4" AcceptsReturn="True" BorderThickness="0" IsReadOnly="True"
+                 Name="LogBox" PlaceholderText="logs ..." ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 Text="{Binding LoggingService.Logs}" TextChanged="LogBox_TextChanged" />
     </Grid>
 </Window>
