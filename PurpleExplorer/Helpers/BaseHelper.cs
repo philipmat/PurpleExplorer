@@ -164,6 +164,26 @@ public abstract class BaseHelper
         return purgedCount;
     }
 
+    protected static async Task<long> TransferDlqMessages(
+        ServiceBusReceiver receiver,
+        ServiceBusSender sender,
+        Func<int> getBatchSize)
+    {
+        long transferredCount = 0;
+        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
+        while (true)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
+                getBatchSize(), operationTimeout);
+            if (messages == null || messages.Count == 0) break;
+
+            IEnumerable<ServiceBusMessage> messagesToSend = messages.Select(m => new ServiceBusMessage(m));
+            transferredCount += await SendMessagesInBatches(sender, messagesToSend);
+        }
+
+        return transferredCount;
+    }
+
     protected async Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string path,

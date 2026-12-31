@@ -169,7 +169,6 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
     {
         var path = GetDeadLetterPath(queuePath);
 
-        long transferredCount = 0;
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         ServiceBusReceiver? receiver = client.CreateReceiver(
             path,
@@ -179,19 +178,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             });
         ServiceBusSender? sender = client.CreateSender(queuePath);
 
-        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
-                appSettings.QueueMessageFetchCount,
-                operationTimeout);
-            if (messages == null || messages.Count == 0) break;
-
-            IEnumerable<AzureMessage> messagesToSend = messages.Select(m => new AzureMessage(m));
-            transferredCount += await SendMessagesInBatches(sender, messagesToSend);
-        }
-
-        return transferredCount;
+        return await TransferDlqMessages(receiver, sender, () => appSettings.QueueMessageFetchCount);
     }
 
     public async Task<ServiceBusQueue> GetQueue(ServiceBusConnectionString connectionString, string queuePath)

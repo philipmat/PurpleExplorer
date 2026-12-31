@@ -175,7 +175,6 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
     {
         var path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq: true);
 
-        long transferredCount = 0;
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         ServiceBusReceiver? receiver = client.CreateReceiver(
             path,
@@ -185,19 +184,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             });
         ServiceBusSender? sender = client.CreateSender(topicPath);
 
-        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
-                appSettings.TopicMessageFetchCount,
-                operationTimeout);
-            if (messages == null || messages.Count == 0) break;
-
-            IEnumerable<AzureMessage> messagesToSend = messages.Select(m => new AzureMessage(m));
-            transferredCount += await SendMessagesInBatches(sender, messagesToSend);
-        }
-
-        return transferredCount;
+        return await TransferDlqMessages(receiver, sender, () => appSettings.TopicMessageFetchCount);
     }
 
     public async Task ResubmitDlqMessage(
