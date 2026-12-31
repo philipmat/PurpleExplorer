@@ -322,9 +322,12 @@ public class MainWindow : Window
         try
         {
             if (!await ConfirmClose(
-                    "Message windows opened from this window have unsaved edits or an action in progress.\n" +
-                    "Closing discards the edits, and quitting during an action can leave it half done, such as a " +
-                    "message resubmitted but not removed from the dead-letter queue.\n\nClose anyway?")) return;
+                    """
+                    Message windows opened from this window have unsaved edits or an action in progress.
+                    Closing discards the edits, and quitting during an action can leave it half done, such as a message resubmitted but not removed from the dead-letter queue.
+
+                    Close anyway?
+                    """)) return;
 
             IsCloseConfirmed = true;
             if (e.CloseReason == WindowCloseReason.ApplicationShutdown &&

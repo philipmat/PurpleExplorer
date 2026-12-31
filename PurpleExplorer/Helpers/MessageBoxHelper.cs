@@ -66,12 +66,17 @@ public static class MessageBoxHelper
             {
                 ContentTitle = "Move settings file",
                 ContentMessage =
-                    "PurpleExplorer now stores its settings, saved connections and saved messages in the " +
-                    "application data folder.\n\n" +
-                    $"A settings file was found in the current directory:\n{legacyPath}\n\n" +
-                    $"Move it to:\n{newPath}\n\n" +
-                    "If you choose not to move it, PurpleExplorer starts with a new, empty settings file " +
-                    "and the existing file is left where it is.",
+                    $"""
+                    PurpleExplorer now stores its settings, saved connections and saved messages in the application data folder.
+
+                    A settings file was found in the current directory:
+                    {legacyPath}
+
+                    Move it to:
+                    {newPath}
+
+                    If you choose not to move it, PurpleExplorer starts with a new, empty settings file and the existing file is left where it is.
+                    """,
                 ButtonDefinitions =
                 [
                     new ButtonDefinition { Name = moveFile, IsDefault = true },

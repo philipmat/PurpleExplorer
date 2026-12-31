@@ -11,9 +11,9 @@ public class MessageColumnTests
     {
         var settings = JsonConvert.DeserializeObject<AppSettings>("{}")!;
 
-        Assert.Equal(["SequenceNumber", "MessageId", "Content", "Label", "Size", "DeliveryCount", "EnqueueTimeUtc"],
+        Assert.Equal(["SequenceNumber", "MessageId", "Content", "Subject", "Size", "DeliveryCount", "EnqueueTimeUtc"],
             settings.ActiveMessageColumns.Select(c => c.Id));
-        Assert.Equal(["SequenceNumber", "MessageId", "EnqueueTimeUtc", "DeadLetterReason", "Label", "Size",
+        Assert.Equal(["SequenceNumber", "MessageId", "EnqueueTimeUtc", "DeadLetterReason", "Subject", "Size",
             "DeliveryCount", "Content"], settings.DlqMessageColumns.Select(c => c.Id));
         Assert.All(settings.ActiveMessageColumns.Concat(settings.DlqMessageColumns), c => Assert.True(c.IsVisible));
     }
@@ -60,8 +60,22 @@ public class MessageColumnTests
         };
 
         Assert.Equal(new MessageColumn("Size", false), settings.ActiveMessageColumns[0]);
-        Assert.Equal(["Size", "MessageId", "SequenceNumber", "Content", "Label", "DeliveryCount", "EnqueueTimeUtc"],
+        Assert.Equal(["Size", "MessageId", "SequenceNumber", "Content", "Subject", "DeliveryCount", "EnqueueTimeUtc"],
             settings.ActiveMessageColumns.Select(c => c.Id));
+    }
+
+    [Fact]
+    public void SavedLabelColumnBecomesSubjectInPlace()
+    {
+        var settings = JsonConvert.DeserializeObject<AppSettings>("""
+            {
+              "ActiveMessageColumns": [{ "Id": "Size" }, { "Id": "Label", "IsVisible": false }],
+              "DlqMessageColumns": [{ "Id": "Label", "IsVisible": false }]
+            }
+            """)!;
+
+        Assert.Equal(new MessageColumn("Subject", false), settings.ActiveMessageColumns[1]);
+        Assert.Equal(new MessageColumn("Subject", false), settings.DlqMessageColumns[0]);
     }
 
     [Fact]

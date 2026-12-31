@@ -8,9 +8,6 @@ public class AddMessageWindowViewModal : DialogViewModelBase
     private readonly IAppState _appState;
     private readonly ISuspensionDriver _suspensionDriver;
 
-    private string? _message;
-    private string? _title;
-
     public AddMessageWindowViewModal(IAppState? appState = null, ISuspensionDriver? suspensionDriver = null)
     {
         _appState = appState ?? Locator.Current.GetService<IAppState>()!;
@@ -21,14 +18,14 @@ public class AddMessageWindowViewModal : DialogViewModelBase
 
     public string? Message
     {
-        get => _message;
-        set => this.RaiseAndSetIfChanged(ref _message, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? Title
     {
-        get => _title;
-        set => this.RaiseAndSetIfChanged(ref _title, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ObservableCollection<SavedMessage> SavedMessages { get; set; }

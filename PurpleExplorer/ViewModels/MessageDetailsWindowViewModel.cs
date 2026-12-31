@@ -8,19 +8,14 @@ namespace PurpleExplorer.ViewModels;
 public class MessageDetailsWindowViewModel : ViewModelBase
 {
     private readonly bool _automaticallyFormatContent;
-    private readonly Message? _currentMessage;
     private readonly MessageContentFormat _defaultContentFormat;
     private readonly bool _highlightContentSyntax;
-    private readonly bool _useFixedWidthContentFont;
     private readonly ILoggingService _loggingService;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
     private readonly Action<ServiceBusConnectionString, string>? _invalidateTopicMessages;
-    private string? _contentFormatError;
-    private string? _editedContent;
     private string? _editSeedContent;
     private string? _formattedContent;
-    private bool _isEditingContent;
     private int _runningOperations;
 
     public MessageDetailsWindowViewModel(
@@ -37,7 +32,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         _defaultContentFormat = settings.DefaultMessageContentFormat;
         _automaticallyFormatContent = settings.AutomaticallyFormatMessageContent;
         _highlightContentSyntax = settings.HighlightMessageContentSyntax;
-        _useFixedWidthContentFont = settings.MessageContentFont == MessageContentFontPreference.FixedWidth;
+        UseFixedWidthContentFont = settings.MessageContentFont == MessageContentFontPreference.FixedWidth;
 
         DeleteMessageCommand = ReactiveCommand.CreateFromTask<Window>(window => RunOperation(DeleteMessage, window));
         CloseWindowCommand = ReactiveCommand.Create<Window>(CloseWindow);
@@ -61,10 +56,10 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     public required Message? CurrentMessage
     {
-        get => _currentMessage;
+        get;
         init
         {
-            _currentMessage = value;
+            field = value;
             if (_automaticallyFormatContent && value is { } message && ContentFormat is { } format)
                 _formattedContent = MessageContentFormatter.TryFormat(message.Content, format);
         }
@@ -87,17 +82,18 @@ public class MessageDetailsWindowViewModel : ViewModelBase
     }
 
     public MessageContentFormat? ContentSyntax => _highlightContentSyntax ? ContentFormat : null;
-    public bool UseFixedWidthContentFont => _useFixedWidthContentFont;
+    public bool UseFixedWidthContentFont { get; }
+
     public bool CanFormatContent => ContentFormat.HasValue;
     public string? DisplayContent => _formattedContent ?? CurrentMessage?.Content;
     public string ContentFormatAction => _formattedContent is null ? $"Format as {ContentFormatName}" : "Show Original";
 
     public bool IsEditingContent
     {
-        get => _isEditingContent;
+        get;
         private set
         {
-            this.RaiseAndSetIfChanged(ref _isEditingContent, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(CanEditContent));
             this.RaisePropertyChanged(nameof(ShowFormatToggle));
             this.RaisePropertyChanged(nameof(ResubmitAction));
@@ -106,8 +102,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     public string? EditedContent
     {
-        get => _editedContent;
-        set => this.RaiseAndSetIfChanged(ref _editedContent, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool CanEditContent => CurrentMessage is { IsDlq: true } && !IsEditingContent;
@@ -116,8 +112,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     public string? ContentFormatError
     {
-        get => _contentFormatError;
-        private set => this.RaiseAndSetIfChanged(ref _contentFormatError, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     internal DateTimeOffset? MessageEntityCreatedAt { get; init; }
@@ -223,10 +219,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         ButtonResult buttonResult = await ConfirmMessageOperation(
             window,
             $"Deleting message from {deletingPath}",
-            $"DANGER!!! READ CAREFULLY \n" +
-            $"Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
-            $"There can be consequences to other messages in this subscription, Are you sure? \n \n" +
-            $"Are you sure you would like to delete the message with ID: {CurrentMessage.MessageId} AND increase the delivery count of ALL the messages before it?");
+            $"""
+            DANGER!!! READ CAREFULLY
+            Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages.
+            There can be consequences to other messages in this subscription, Are you sure?
+
+            Are you sure you would like to delete the message with ID: {CurrentMessage.MessageId} AND increase the delivery count of ALL the messages before it?
+            """);
 
         // Because buttonResult can be None or No
         if (buttonResult != ButtonResult.Yes) return;
@@ -361,10 +360,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         ButtonResult buttonResult = await ConfirmMessageOperation(
             window,
             "Sending message to dead-letter",
-            $"DANGER!!! READ CAREFULLY \n" +
-            $"Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
-            $"There can be consequences to other messages in this subscription, Are you sure? \n \n" +
-            $"Are you sure you would like to send the message {message.MessageId} AND increase the delivery count of ALL the messages before it?");
+            $"""
+            DANGER!!! READ CAREFULLY
+            Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages.
+            There can be consequences to other messages in this subscription, Are you sure?
+
+            Are you sure you would like to send the message {message.MessageId} AND increase the delivery count of ALL the messages before it?
+            """);
 
         // Because buttonResult can be None or No
         if (buttonResult != ButtonResult.Yes) return;

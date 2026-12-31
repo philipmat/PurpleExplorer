@@ -21,20 +21,12 @@ public class MainWindowViewModel : ViewModelBase
     private readonly IAppState _appState;
     private readonly IQueueHelper _queueHelper;
     private readonly ITopicHelper _topicHelper;
-    private Message? _currentMessage;
 #pragma warning disable CS0169 // Field is never used
     private MessageCollection? _currentMessageCollection;
 #pragma warning restore CS0169 // Field is never used
-    private ServiceBusQueue? _currentQueue;
-    private ServiceBusConnectionString? _selectedServiceBusConnection;
-    private ServiceBusSubscription? _currentSubscription;
-    private ServiceBusTopic? _selectedTopic;
-    private string? _dlqTabHeader;
-    private bool _isBusy;
     private bool _isRegex;
     private bool _showDlqOnly;
     private bool _showEntriesWithMessages;
-    private string? _messageTabHeader;
     private string? _searchText;
 
     public MainWindowViewModel()
@@ -124,8 +116,8 @@ public class MainWindowViewModel : ViewModelBase
 
     public bool IsBusy
     {
-        get => _isBusy;
-        set => this.RaiseAndSetIfChanged(ref _isBusy, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string MessagesRetrievalStatus => RetrievalStatus(false);
@@ -133,14 +125,14 @@ public class MainWindowViewModel : ViewModelBase
 
     public string? MessagesTabHeader
     {
-        get => _messageTabHeader;
-        set => this.RaiseAndSetIfChanged(ref _messageTabHeader, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? DlqTabHeader
     {
-        get => _dlqTabHeader;
-        set => this.RaiseAndSetIfChanged(ref _dlqTabHeader, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? SearchText
@@ -179,34 +171,34 @@ public class MainWindowViewModel : ViewModelBase
 
     public ServiceBusSubscription? CurrentSubscription
     {
-        get => _currentSubscription;
-        private set => this.RaiseAndSetIfChanged(ref _currentSubscription, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ServiceBusTopic? SelectedTopic
     {
-        get => _selectedTopic;
-        private set => this.RaiseAndSetIfChanged(ref _selectedTopic, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     private ServiceBusTopic? CurrentTopic => SelectedTopic ?? CurrentSubscription?.Topic;
 
     private ServiceBusConnectionString? SelectedServiceBusConnection
     {
-        get => _selectedServiceBusConnection;
-        set => this.RaiseAndSetIfChanged(ref _selectedServiceBusConnection, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public Message? CurrentMessage
     {
-        get => _currentMessage;
-        set => this.RaiseAndSetIfChanged(ref _currentMessage, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ServiceBusQueue? CurrentQueue
     {
-        get => _currentQueue;
-        private set => this.RaiseAndSetIfChanged(ref _currentQueue, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public double TopicListWidth
@@ -325,7 +317,7 @@ public class MainWindowViewModel : ViewModelBase
             serviceBusResource.AddQueues(queues.ToArray());
             serviceBusResource.AddTopics(topics.ToArray());
             ConnectedServiceBuses.Add(serviceBusResource);
-            LoggingService.Log("Connected to Service Bus: " + namespaceInfo.Name);
+            LoggingService.Log($"Connected to Service Bus: {namespaceInfo.Name}");
             return true;
         }
         catch (Exception ex)
@@ -1175,7 +1167,7 @@ public class MainWindowViewModel : ViewModelBase
     {
         SelectedTopic = selectedTopic;
         SelectedServiceBusConnection = selectedTopic.ServiceBus?.ConnectionString;
-        LoggingService.Log("Topic selected: " + selectedTopic.Name);
+        LoggingService.Log($"Topic selected: {selectedTopic.Name}");
     }
 
     public void SetSelectedMessage(Message message)
@@ -1189,7 +1181,7 @@ public class MainWindowViewModel : ViewModelBase
     {
         CurrentQueue = selectedQueue;
         SelectedServiceBusConnection = selectedQueue.ServiceBus?.ConnectionString;
-        LoggingService.Log("Queue selected: " + selectedQueue.Name);
+        LoggingService.Log($"Queue selected: {selectedQueue.Name}");
     }
 
     public void SetSelectedServiceBus(ServiceBusResource serviceBus) =>

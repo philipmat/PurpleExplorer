@@ -4,8 +4,6 @@ namespace PurpleExplorer.ViewModels;
 
 public class ConnectionStringWindowViewModel : DialogViewModelBase
 {
-    private string? _connectionString;
-    private bool _useManagedIdentity;
     private bool _showConnectionString;
 
     public ConnectionStringWindowViewModel(IAppState? appState = null)
@@ -34,13 +32,13 @@ public class ConnectionStringWindowViewModel : DialogViewModelBase
 
     public string? ConnectionString
     {
-        get => _connectionString;
-        set => this.RaiseAndSetIfChanged(ref _connectionString, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool UseManagedIdentity
     {
-        get => _useManagedIdentity;
-        set => this.RaiseAndSetIfChanged(ref _useManagedIdentity, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 }
