@@ -100,5 +100,19 @@ public class MessageSnapshotTests
         Assert.False(snapshot.TryStore(request, [], true, 1, MessageFetchOrder.Earliest));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ConfirmedRemovalLowersCountWhenMessageLeftTheLoadedPage(bool dlq)
+    {
+        var entity = new TestCollection { MessageCount = 5, DlqCount = 5 };
+        var received = Azure.Messaging.ServiceBus.ServiceBusModelFactory.ServiceBusReceivedMessage(sequenceNumber: 42);
+
+        entity.RemoveConfirmedMessage(new Message(received, dlq), entity.CreatedAt);
+
+        Assert.Equal(dlq ? 5 : 4, entity.MessageCount);
+        Assert.Equal(dlq ? 4 : 5, entity.DlqCount);
+    }
+
     private sealed class TestCollection : MessageCollection;
 }
