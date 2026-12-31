@@ -219,10 +219,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         ButtonResult buttonResult = await ConfirmMessageOperation(
             window,
             $"Deleting message from {deletingPath}",
-            $"DANGER!!! READ CAREFULLY \n" +
-            $"Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
-            $"There can be consequences to other messages in this subscription, Are you sure? \n \n" +
-            $"Are you sure you would like to delete the message with ID: {CurrentMessage.MessageId} AND increase the delivery count of ALL the messages before it?");
+            $"""
+            DANGER!!! READ CAREFULLY
+            Deleting requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages.
+            There can be consequences to other messages in this subscription, Are you sure?
+
+            Are you sure you would like to delete the message with ID: {CurrentMessage.MessageId} AND increase the delivery count of ALL the messages before it?
+            """);
 
         // Because buttonResult can be None or No
         if (buttonResult != ButtonResult.Yes) return;
@@ -357,10 +360,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         ButtonResult buttonResult = await ConfirmMessageOperation(
             window,
             "Sending message to dead-letter",
-            $"DANGER!!! READ CAREFULLY \n" +
-            $"Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages. \n" +
-            $"There can be consequences to other messages in this subscription, Are you sure? \n \n" +
-            $"Are you sure you would like to send the message {message.MessageId} AND increase the delivery count of ALL the messages before it?");
+            $"""
+            DANGER!!! READ CAREFULLY
+            Sending to dead-letter requires receiving all the messages up to the selected message to perform this action and this increases the DeliveryCount of the messages.
+            There can be consequences to other messages in this subscription, Are you sure?
+
+            Are you sure you would like to send the message {message.MessageId} AND increase the delivery count of ALL the messages before it?
+            """);
 
         // Because buttonResult can be None or No
         if (buttonResult != ButtonResult.Yes) return;

@@ -317,7 +317,7 @@ public class MainWindowViewModel : ViewModelBase
             serviceBusResource.AddQueues(queues.ToArray());
             serviceBusResource.AddTopics(topics.ToArray());
             ConnectedServiceBuses.Add(serviceBusResource);
-            LoggingService.Log("Connected to Service Bus: " + namespaceInfo.Name);
+            LoggingService.Log($"Connected to Service Bus: {namespaceInfo.Name}");
             return true;
         }
         catch (Exception ex)
@@ -1167,7 +1167,7 @@ public class MainWindowViewModel : ViewModelBase
     {
         SelectedTopic = selectedTopic;
         SelectedServiceBusConnection = selectedTopic.ServiceBus?.ConnectionString;
-        LoggingService.Log("Topic selected: " + selectedTopic.Name);
+        LoggingService.Log($"Topic selected: {selectedTopic.Name}");
     }
 
     public void SetSelectedMessage(Message message)
@@ -1181,7 +1181,7 @@ public class MainWindowViewModel : ViewModelBase
     {
         CurrentQueue = selectedQueue;
         SelectedServiceBusConnection = selectedQueue.ServiceBus?.ConnectionString;
-        LoggingService.Log("Queue selected: " + selectedQueue.Name);
+        LoggingService.Log($"Queue selected: {selectedQueue.Name}");
     }
 
     public void SetSelectedServiceBus(ServiceBusResource serviceBus) =>

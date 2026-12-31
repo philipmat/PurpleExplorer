@@ -90,11 +90,12 @@ public class App : Application
             // A partial move (e.g. the backup failed, or a cross-volume move copied but could not delete) still leaves
             // a usable state file in the application data folder.
             string outcome = File.Exists(AppStateLocation.FilePath)
-                ? $"The settings file was copied to {AppStateLocation.FilePath} and is used from there; " +
-                  "remove any leftover files from the current directory yourself."
-                : "PurpleExplorer starts with a new, empty settings file. " +
-                  $"Your existing settings are still in {AppStateLocation.LegacyFilePath}; move it to " +
-                  $"{AppStateLocation.FilePath} while PurpleExplorer is closed to use them.";
+                ? $"""
+                  The settings file was copied to {AppStateLocation.FilePath} and is used from there; remove any leftover files from the current directory yourself.
+                  """
+                : $"""
+                  PurpleExplorer starts with a new, empty settings file. Your existing settings are still in {AppStateLocation.LegacyFilePath}; move it to {AppStateLocation.FilePath} while PurpleExplorer is closed to use them.
+                  """;
             await MessageBoxHelper.ShowStartupError(
                 $"Could not move {AppStateLocation.LegacyFilePath} to {AppStateLocation.FilePath}:\n{ex.Message}\n\n{outcome}");
         }
