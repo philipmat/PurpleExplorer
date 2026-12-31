@@ -138,7 +138,6 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
     {
         string path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq);
 
-        long purgedCount = 0;
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         ServiceBusReceiver? receiver = client.CreateReceiver(
             path,
@@ -146,18 +145,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             {
                 ReceiveMode = ServiceBusReceiveMode.ReceiveAndDelete
             });
-        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
-                appSettings.TopicMessageFetchCount,
-                operationTimeout);
-            if (messages == null || messages.Count == 0) break;
-
-            purgedCount += messages.Count;
-        }
-
-        return purgedCount;
+        return await PurgeMessages(receiver, () => appSettings.TopicMessageFetchCount);
     }
 
     public Task PurgeSelectedMessages(

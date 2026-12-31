@@ -135,7 +135,6 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
     {
         string path = isDlq ? GetDeadLetterPath(queue) : queue;
 
-        long purgedCount = 0;
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         ServiceBusReceiver? receiver = client.CreateReceiver(
@@ -144,18 +143,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             {
                 ReceiveMode = ServiceBusReceiveMode.ReceiveAndDelete
             });
-        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
-                appSettings.QueueMessageFetchCount,
-                operationTimeout);
-            if (messages == null || messages.Count == 0) break;
-
-            purgedCount += messages.Count;
-        }
-
-        return purgedCount;
+        return await PurgeMessages(receiver, () => appSettings.QueueMessageFetchCount);
     }
 
     public Task PurgeSelectedMessages(

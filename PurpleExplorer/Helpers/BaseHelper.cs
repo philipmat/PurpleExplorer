@@ -149,6 +149,21 @@ public abstract class BaseHelper
         }
     }
 
+    protected static async Task<long> PurgeMessages(ServiceBusReceiver receiver, Func<int> getBatchSize)
+    {
+        long purgedCount = 0;
+        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
+        while (true)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
+                getBatchSize(), operationTimeout);
+            if (messages == null || messages.Count == 0) break;
+            purgedCount += messages.Count;
+        }
+
+        return purgedCount;
+    }
+
     protected async Task PurgeSelectedMessages(
         ServiceBusConnectionString connectionString,
         string path,
