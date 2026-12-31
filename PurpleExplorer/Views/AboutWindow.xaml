@@ -14,9 +14,8 @@
             <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
                 <TextBlock Text="{Binding AppVersionText, StringFormat='Purple Explorer v{0}'}"
                            FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="Cross-platform Azure Service Bus explorer (Windows, macOS, Linux)"
-                           TextWrapping="Wrap" LineHeight="22" />
-                <TextBlock Text="MIT Licensed" />
+                <TextBlock Text="Cross-platform Azure Service Bus explorer" TextWrapping="NoWrap"/>
+                <TextBlock Text="(Windows, macOS, Linux) / MIT Licensed" TextWrapping="NoWrap" />
             </StackPanel>
         </Grid>
         <TextBlock TextWrapping="Wrap" LineHeight="22"
