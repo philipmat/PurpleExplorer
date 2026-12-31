@@ -1,13 +1,5 @@
 using System.Reactive;
-using System.Reactive.Linq;
-using Avalonia.Headless.XUnit;
 using MsBox.Avalonia.Enums;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Helpers.Demo;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
-using Splat;
-using Xunit;
 
 namespace PurpleExplorer.Tests;
 

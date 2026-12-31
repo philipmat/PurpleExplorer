@@ -1,5 +1,4 @@
 using System.Reactive;
-using System.Reactive.Linq;
 
 namespace PurpleExplorer.Services;
 

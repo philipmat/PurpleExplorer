@@ -1,5 +1,3 @@
-using Avalonia.Interactivity;
-
 namespace PurpleExplorer.Views;
 
 public class AboutWindow : Window

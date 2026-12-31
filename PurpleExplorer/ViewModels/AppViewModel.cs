@@ -1,7 +1,4 @@
-using System.Reactive.Linq;
 using Avalonia.Controls.ApplicationLifetimes;
-using PurpleExplorer.Views;
-using Splat;
 
 namespace PurpleExplorer.ViewModels;
 

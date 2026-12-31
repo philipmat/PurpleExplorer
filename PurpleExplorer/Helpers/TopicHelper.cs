@@ -1,6 +1,6 @@
 ﻿using Azure;
-using Message = PurpleExplorer.Models.Message;
 using AzureMessage = Azure.Messaging.ServiceBus.ServiceBusMessage;
+using Message = PurpleExplorer.Models.Message;
 
 namespace PurpleExplorer.Helpers;
 

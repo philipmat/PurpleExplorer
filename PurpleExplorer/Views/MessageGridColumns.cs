@@ -1,6 +1,3 @@
-using System.ComponentModel;
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
 namespace PurpleExplorer.Views;

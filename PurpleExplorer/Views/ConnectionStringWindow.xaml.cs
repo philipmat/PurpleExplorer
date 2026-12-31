@@ -1,9 +1,4 @@
-﻿using Avalonia.Input;
-using Avalonia.Interactivity;
-using System.Reactive.Linq;
-using Splat;
-
-namespace PurpleExplorer.Views;
+﻿namespace PurpleExplorer.Views;
 
 public class ConnectionStringWindow : Window
 {

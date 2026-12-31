@@ -1,13 +1,10 @@
 ﻿using System.Collections;
 using System.Reactive;
-using System.Reactive.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using DynamicData;
 using MsBox.Avalonia.Enums;
 using PurpleExplorer.Services;
-using PurpleExplorer.Views;
-using Splat;
 using Message = PurpleExplorer.Models.Message;
 
 namespace PurpleExplorer.ViewModels;

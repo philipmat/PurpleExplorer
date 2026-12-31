@@ -1,5 +1,3 @@
-using Splat;
-
 namespace PurpleExplorer.ViewModels;
 
 public class ConnectionStringWindowViewModel : DialogViewModelBase

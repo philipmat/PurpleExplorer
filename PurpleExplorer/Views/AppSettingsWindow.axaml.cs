@@ -1,9 +1,5 @@
-using System.ComponentModel;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Interactivity;
-using Avalonia.Input;
-using Avalonia.Threading;
 
 namespace PurpleExplorer.Views;
 

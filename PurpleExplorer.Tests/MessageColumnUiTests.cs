@@ -1,21 +1,11 @@
 using System.ComponentModel;
-using Avalonia.Interactivity;
-using MenuItem = Avalonia.Controls.MenuItem;
 using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
-using Avalonia.Headless.XUnit;
-using Avalonia.Input;
-using Avalonia.Threading;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Projektanker.Icons.Avalonia;
 using Projektanker.Icons.Avalonia.FontAwesome;
 using Projektanker.Icons.Avalonia.MaterialDesign;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
-using PurpleExplorer.Views;
-using Splat;
-using Xunit;
+using MenuItem = Avalonia.Controls.MenuItem;
 
 [assembly: AvaloniaTestApplication(typeof(PurpleExplorer.Tests.ColumnTestApp))]
 

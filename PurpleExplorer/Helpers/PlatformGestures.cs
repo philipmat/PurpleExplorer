@@ -1,5 +1,3 @@
-using Avalonia.Input;
-
 namespace PurpleExplorer.Helpers;
 
 /// <summary>
