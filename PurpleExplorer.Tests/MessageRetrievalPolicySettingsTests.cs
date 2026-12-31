@@ -1,11 +1,3 @@
-using Newtonsoft.Json;
-using Avalonia.Controls;
-using Avalonia.Headless.XUnit;
-using Avalonia.Threading;
-using PurpleExplorer.Models;
-using PurpleExplorer.Views;
-using Xunit;
-
 namespace PurpleExplorer.Tests;
 
 public class MessageRetrievalPolicySettingsTests

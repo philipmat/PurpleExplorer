@@ -1,17 +1,6 @@
 using System.Reflection;
 using System.Windows.Input;
-using Avalonia.Controls;
-using Avalonia.Headless.XUnit;
-using Avalonia.Threading;
 using MsBox.Avalonia.Enums;
-using Newtonsoft.Json;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Helpers.Demo;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
-using PurpleExplorer.Views;
-using Splat;
-using Xunit;
 
 namespace PurpleExplorer.Tests;
 

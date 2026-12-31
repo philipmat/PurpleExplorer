@@ -1,10 +1,6 @@
-using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Templates;
-using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Threading;
 using MsBox.Avalonia.Enums;
 
 namespace PurpleExplorer.Views;

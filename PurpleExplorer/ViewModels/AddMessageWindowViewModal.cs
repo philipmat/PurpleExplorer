@@ -1,6 +1,3 @@
-using System.Reactive.Linq;
-using Splat;
-
 namespace PurpleExplorer.ViewModels;
 
 public class AddMessageWindowViewModal : DialogViewModelBase

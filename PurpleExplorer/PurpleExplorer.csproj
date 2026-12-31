@@ -10,7 +10,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationIcon>Assets\purple-explorer.ico</ApplicationIcon>
     <LangVersion>default</LangVersion>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>

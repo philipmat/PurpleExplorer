@@ -1,12 +1,8 @@
-﻿using Avalonia.Controls.ApplicationLifetimes;
-using System.ComponentModel;
-using System.Reactive;
-using System.Reactive.Linq;
+﻿using System.Reactive;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
 using PurpleExplorer.Helpers.Demo;
 using PurpleExplorer.Services;
-using PurpleExplorer.Views;
-using Splat;
 
 namespace PurpleExplorer;
 

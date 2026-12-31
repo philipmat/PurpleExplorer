@@ -1,7 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Input.Platform;
 using Avalonia.Logging;
-using Avalonia.Threading;
 
 namespace PurpleExplorer.Controls;
 

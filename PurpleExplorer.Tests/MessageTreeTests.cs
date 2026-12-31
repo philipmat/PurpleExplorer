@@ -1,15 +1,5 @@
 using System.Reactive;
-using System.Reactive.Linq;
-using Avalonia.Controls;
-using Avalonia.Headless.XUnit;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Helpers.Demo;
-using PurpleExplorer.Models;
 using PurpleExplorer.Services;
-using PurpleExplorer.ViewModels;
-using PurpleExplorer.Views;
-using Splat;
-using Xunit;
 
 namespace PurpleExplorer.Tests;
 

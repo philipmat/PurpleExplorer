@@ -1,0 +1,15 @@
+global using System.Reactive.Linq;
+global using Avalonia.Controls;
+global using Avalonia.Headless;
+global using Avalonia.Headless.XUnit;
+global using Avalonia.Input;
+global using Avalonia.Threading;
+global using Azure.Messaging.ServiceBus;
+global using Newtonsoft.Json;
+global using PurpleExplorer.Helpers;
+global using PurpleExplorer.Helpers.Demo;
+global using PurpleExplorer.Models;
+global using PurpleExplorer.ViewModels;
+global using PurpleExplorer.Views;
+global using Splat;
+global using Xunit;

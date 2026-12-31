@@ -1,7 +1,4 @@
-using System.Reactive.Linq;
 using Avalonia.Controls.ApplicationLifetimes;
-using PurpleExplorer.Views;
-using Splat;
 
 namespace PurpleExplorer.ViewModels;
 
@@ -24,19 +21,7 @@ public class AppViewModel : ViewModelBase
 
     public Task SelectMessageColumns(bool dlq) => OpenSettings(dlq);
 
-    public async Task ShowAbout()
-    {
-        await MessageBoxHelper.ShowMessage(
-            "About Purple Explorer",
-            $"""
-             Purple Explorer v{AppVersionText}
-             Cross-platform Azure Service Bus explorer (Windows, macOS, Linux)
-
-             Thank you for using Purple Explorer!
-             For updated information on the functionalities that Purple Explorer supports, please visit:
-             https://github.com/philipmat/PurpleExplorer
-             """);
-    }
+    public Task ShowAbout() => ModalWindowHelper.ShowModalWindow<AboutWindow>(this);
 
     /// <summary>Closes every window; closing only the first one would leave the others running. A window can object.</summary>
     public void Exit()

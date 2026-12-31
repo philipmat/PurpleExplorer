@@ -1,7 +1,6 @@
 ﻿using System.Windows.Input;
 using MsBox.Avalonia.Enums;
 using PurpleExplorer.Services;
-using Splat;
 
 namespace PurpleExplorer.ViewModels;
 

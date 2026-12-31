@@ -1,11 +1,3 @@
-using Avalonia.Headless.XUnit;
-using PurpleExplorer.Helpers;
-using PurpleExplorer.Helpers.Demo;
-using PurpleExplorer.Models;
-using PurpleExplorer.ViewModels;
-using Splat;
-using Xunit;
-
 namespace PurpleExplorer.Tests;
 
 public class MessageMutationCacheTests
