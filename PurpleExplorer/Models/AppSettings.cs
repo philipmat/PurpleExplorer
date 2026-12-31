@@ -5,27 +5,6 @@ namespace PurpleExplorer.Models;
 
 public class AppSettings : INotifyPropertyChanged
 {
-    private ThemePreference _theme = ThemePreference.System;
-    private ScrollbarPreference _scrollbars = ScrollbarPreference.Narrow;
-    private bool _showCommandBar = false;
-    private bool _openConnectionsInSeparateWindows = false;
-    private bool _secureConnectionDisplay = false;
-    private StartupConnectionPreference _startupConnection = StartupConnectionPreference.Prompt;
-    private int _queueListFetchCount = 100;
-    private int _queueMessageFetchCount = 100;
-    private int _topicListFetchCount = 100;
-    private int _topicMessageFetchCount = 100;
-    private MessageFetchOrder _messageFetchOrder = MessageFetchOrder.Earliest;
-    private MessageRetrievalPolicy _messageRetrievalPolicy = MessageRetrievalPolicy.EveryTime;
-    private double _topicListWidth = 400;
-    private string _newSubscriptionPrefix = "test-";
-    private string _newSubscriptionSuffix = string.Empty;
-    private int _treeFilterHistoryLimit = 10;
-    private MessageContentFormat _defaultMessageContentFormat = MessageContentFormat.Json;
-    private MessageContentFontPreference _messageContentFont = MessageContentFontPreference.FixedWidth;
-    private MessageWindowPreference _messageWindow = MessageWindowPreference.NewWindow;
-    private bool _automaticallyFormatMessageContent = true;
-    private bool _highlightMessageContentSyntax = true;
     private MessageColumn[] _activeMessageColumns = DefaultActiveMessageColumns();
     private MessageColumn[] _dlqMessageColumns = DefaultDlqMessageColumns();
 
@@ -33,21 +12,21 @@ public class AppSettings : INotifyPropertyChanged
 
     public ThemePreference Theme
     {
-        get => _theme;
-        set => SetField(ref _theme, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = ThemePreference.System;
 
     public ScrollbarPreference Scrollbars
     {
-        get => _scrollbars;
-        set => SetField(ref _scrollbars, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = ScrollbarPreference.Narrow;
 
     public bool ShowCommandBar
     {
-        get => _showCommandBar;
-        set => SetField(ref _showCommandBar, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = false;
 
     /// <summary>
     ///     When set, a connection made from a window that already shows a namespace opens in a new window instead of
@@ -55,112 +34,112 @@ public class AppSettings : INotifyPropertyChanged
     /// </summary>
     public bool OpenConnectionsInSeparateWindows
     {
-        get => _openConnectionsInSeparateWindows;
-        set => SetField(ref _openConnectionsInSeparateWindows, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = false;
 
     public bool SecureConnectionDisplay
     {
-        get => _secureConnectionDisplay;
-        set => SetField(ref _secureConnectionDisplay, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = false;
 
     public StartupConnectionPreference StartupConnection
     {
-        get => _startupConnection;
-        set => SetField(ref _startupConnection, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = StartupConnectionPreference.Prompt;
 
     public int QueueListFetchCount
     {
-        get => _queueListFetchCount;
-        set => SetField(ref _queueListFetchCount, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = 100;
 
     public int QueueMessageFetchCount
     {
-        get => _queueMessageFetchCount;
-        set => SetField(ref _queueMessageFetchCount, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = 100;
 
     public int TopicListFetchCount
     {
-        get => _topicListFetchCount;
-        set => SetField(ref _topicListFetchCount, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = 100;
 
     public int TopicMessageFetchCount
     {
-        get => _topicMessageFetchCount;
-        set => SetField(ref _topicMessageFetchCount, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = 100;
 
     public MessageFetchOrder MessageFetchOrder
     {
-        get => _messageFetchOrder;
-        set => SetField(ref _messageFetchOrder, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = MessageFetchOrder.Earliest;
 
     public MessageRetrievalPolicy MessageRetrievalPolicy
     {
-        get => _messageRetrievalPolicy;
-        set => SetField(ref _messageRetrievalPolicy, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = MessageRetrievalPolicy.EveryTime;
 
     public double TopicListWidth
     {
-        get => _topicListWidth;
-        set => SetField(ref _topicListWidth, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = 400;
 
     public string NewSubscriptionPrefix
     {
-        get => _newSubscriptionPrefix;
-        set => SetField(ref _newSubscriptionPrefix, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = "test-";
 
     public string NewSubscriptionSuffix
     {
-        get => _newSubscriptionSuffix;
-        set => SetField(ref _newSubscriptionSuffix, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = string.Empty;
 
     public int TreeFilterHistoryLimit
     {
-        get => _treeFilterHistoryLimit;
-        set => SetField(ref _treeFilterHistoryLimit, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = 10;
 
     public MessageContentFormat DefaultMessageContentFormat
     {
-        get => _defaultMessageContentFormat;
-        set => SetField(ref _defaultMessageContentFormat, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = MessageContentFormat.Json;
 
     public MessageContentFontPreference MessageContentFont
     {
-        get => _messageContentFont;
-        set => SetField(ref _messageContentFont, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = MessageContentFontPreference.FixedWidth;
 
     /// <summary>Whether each message opens in a window of its own, or replaces the one in the open message window.</summary>
     public MessageWindowPreference MessageWindow
     {
-        get => _messageWindow;
-        set => SetField(ref _messageWindow, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = MessageWindowPreference.NewWindow;
 
     public bool AutomaticallyFormatMessageContent
     {
-        get => _automaticallyFormatMessageContent;
-        set => SetField(ref _automaticallyFormatMessageContent, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = true;
 
     public bool HighlightMessageContentSyntax
     {
-        get => _highlightMessageContentSyntax;
-        set => SetField(ref _highlightMessageContentSyntax, value);
-    }
+        get;
+        set => SetField(ref field, value);
+    } = true;
 
     public MessageColumn[] ActiveMessageColumns
     {
