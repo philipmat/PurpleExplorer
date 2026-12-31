@@ -103,6 +103,46 @@ public class MessageTreeTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task FilteringKeepsMatchingQueueAndClearsSelectionOnceForInvalidRegex()
+    {
+        var state = new AppState();
+        var bus = new DemoServiceBus();
+        Locator.CurrentMutable.RegisterConstant(state, typeof(IAppState));
+        Locator.CurrentMutable.RegisterConstant(new DemoQueueHelper(bus, state.AppSettings), typeof(IQueueHelper));
+        Locator.CurrentMutable.RegisterConstant(new DemoTopicHelper(bus, state.AppSettings), typeof(ITopicHelper));
+        try
+        {
+            var vm = new MainWindowViewModel();
+            Assert.True(await vm.Connect(new ServiceBusConnectionString { ConnectionString = "demo" }));
+            var resource = Assert.Single(vm.FilteredServiceBuses);
+            var queue = resource.Queues.First();
+            vm.SetSelectedQueue(queue);
+            Assert.Same(queue, vm.CurrentQueue);
+            var invalidations = 0;
+            vm.TreeSelectionInvalidated += (_, _) => invalidations++;
+
+            vm.SearchText = queue.Name;
+            Assert.Same(resource, Assert.Single(vm.FilteredServiceBuses));
+            Assert.Contains(queue, resource.Queues);
+            Assert.Same(queue, vm.CurrentQueue);
+            Assert.Equal(0, invalidations);
+
+            vm.IsRegex = true;
+            Assert.Same(queue, vm.CurrentQueue);
+            vm.SearchText = "[";
+            Assert.Null(vm.CurrentQueue);
+            Assert.Equal(1, invalidations);
+            Assert.Empty(vm.FilteredServiceBuses);
+        }
+        finally
+        {
+            Locator.CurrentMutable.UnregisterCurrent(typeof(ITopicHelper));
+            Locator.CurrentMutable.UnregisterCurrent(typeof(IQueueHelper));
+            Locator.CurrentMutable.UnregisterCurrent(typeof(IAppState));
+        }
+    }
+
     private sealed class TestQueueHelper(DemoServiceBus bus, AppSettings settings)
         : DemoQueueHelper(bus, settings), IQueueHelper
     {

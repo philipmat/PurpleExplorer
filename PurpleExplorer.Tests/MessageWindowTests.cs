@@ -1,11 +1,35 @@
 using System.Reflection;
 using System.Windows.Input;
+using Avalonia.Input.Platform;
 using MsBox.Avalonia.Enums;
 
 namespace PurpleExplorer.Tests;
 
 public class MessageWindowTests
 {
+    [AvaloniaFact]
+    public async Task SendMessagePreservesMultilinePaste()
+    {
+        const string body = "first line\n\n  indented line\nlast line";
+        var vm = new AddMessageWindowViewModal(new AppState());
+        var window = new AddMessageWindow { DataContext = vm };
+        window.Show();
+        try
+        {
+            var editor = window.FindControl<TextBox>("MessageBody")!;
+            editor.Focus();
+            await window.Clipboard!.SetTextAsync(body);
+            editor.Paste();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(body, vm.Message);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public Task ActiveAndDeadLetterMessagesOpenInIndependentWindows() => WithMainWindow(async (main, vm) =>
     {

@@ -71,8 +71,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         string subscription,
         MessageFetchOptions options)
     {
-        var path = $"{topic}/Subscriptions/{subscription}";
-        var deadLetterPath = $"{path}/$DeadLetterQueue";
+        var deadLetterPath = GetSubscriptionPath(topic, subscription, isDlq: true);
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -117,8 +116,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         bool isDlq,
         DateTimeOffset expectedCreatedAt)
     {
-        var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
-        path = isDlq ? $"{path}/$DeadLetterQueue" : path;
+        string path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq);
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -138,10 +136,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         string subscriptionPath,
         bool isDlq)
     {
-        var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
-        path = isDlq ? $"{path}/$DeadLetterQueue" : path;
+        string path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq);
 
-        long purgedCount = 0;
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         ServiceBusReceiver? receiver = client.CreateReceiver(
             path,
@@ -149,18 +145,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             {
                 ReceiveMode = ServiceBusReceiveMode.ReceiveAndDelete
             });
-        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
-                appSettings.TopicMessageFetchCount,
-                operationTimeout);
-            if (messages == null || messages.Count == 0) break;
-
-            purgedCount += messages.Count;
-        }
-
-        return purgedCount;
+        return await PurgeMessageBatches(receiver, () => appSettings.TopicMessageFetchCount);
     }
 
     public Task PurgeSelectedMessages(
@@ -172,8 +157,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         Action<long> onMessagePurged,
         DateTimeOffset expectedCreatedAt)
     {
-        var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
-        path = isDlq ? $"{path}/$DeadLetterQueue" : path;
+        string path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq);
         return PurgeSelectedMessages(
             connectionString,
             path,
@@ -189,9 +173,8 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         string topicPath,
         string subscriptionPath)
     {
-        var path = $"{topicPath}/Subscriptions/{subscriptionPath}/$DeadLetterQueue";
+        var path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq: true);
 
-        long transferredCount = 0;
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         ServiceBusReceiver? receiver = client.CreateReceiver(
             path,
@@ -201,19 +184,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             });
         ServiceBusSender? sender = client.CreateSender(topicPath);
 
-        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
-        while (true)
-        {
-            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
-                appSettings.TopicMessageFetchCount,
-                operationTimeout);
-            if (messages == null || messages.Count == 0) break;
-
-            IEnumerable<AzureMessage> messagesToSend = messages.Select(m => new AzureMessage(m));
-            transferredCount += await SendMessagesInBatches(sender, messagesToSend);
-        }
-
-        return transferredCount;
+        return await TransferDlqMessageBatches(receiver, sender, () => appSettings.TopicMessageFetchCount);
     }
 
     public async Task ResubmitDlqMessage(
@@ -224,7 +195,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         DateTimeOffset expectedCreatedAt,
         string? body = null)
     {
-        var path = $"{topicPath}/Subscriptions/{subscriptionPath}/$DeadLetterQueue";
+        var path = GetSubscriptionPath(topicPath, subscriptionPath, isDlq: true);
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -250,7 +221,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
         long sequenceNumber,
         DateTimeOffset expectedCreatedAt)
     {
-        var path = $"{topicPath}/Subscriptions/{subscriptionPath}";
+        var path = GetSubscriptionPath(topicPath, subscriptionPath);
 
         await using ServiceBusClient client = GetServiceBusClient(connectionString);
         await using ServiceBusReceiver receiver = client.CreateReceiver(
@@ -262,6 +233,12 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             sequenceNumber,
             expectedCreatedAt,
             CreateSubscriptionCreationTimeReader(connectionString, topicPath, subscriptionPath));
+    }
+
+    internal static string GetSubscriptionPath(string topic, string subscription, bool isDlq = false)
+    {
+        string path = $"{topic}/Subscriptions/{subscription}";
+        return isDlq ? GetDeadLetterPath(path) : path;
     }
 
     private Func<Task<DateTimeOffset>> CreateSubscriptionCreationTimeReader(

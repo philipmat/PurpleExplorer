@@ -26,9 +26,9 @@
         </Grid.RowDefinitions>
 
         <!-- Message body -->
-        <TextBox MinHeight="120" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+        <TextBox Name="MessageBody" MinHeight="120" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                  FontFamily="Microsoft YaHei,Simsun,苹方-简,宋体-简"
-                 TextWrapping="Wrap" Text="{Binding Path=Message, Mode=TwoWay}" />
+                 AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding Path=Message, Mode=TwoWay}" />
 
         <!-- Send / Save buttons -->
         <Grid Grid.Row="1" Margin="0,5,0,5" ColumnDefinitions="Auto,Auto,*">

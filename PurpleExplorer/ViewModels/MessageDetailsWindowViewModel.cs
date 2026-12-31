@@ -163,6 +163,13 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
     private void OnMessageOperationCompleted() => MessageOperationCompleted?.Invoke(this, EventArgs.Empty);
 
+    private void CompleteSuccessfulOperation(Window window)
+    {
+        MessageDeleted = true;
+        OnMessageOperationCompleted();
+        window.Close();
+    }
+
     private void ToggleContentFormat()
     {
         if (CurrentMessage is not { } message || ContentFormat is not { } format) return;
@@ -255,9 +262,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
             MessageEntity?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             _loggingService.Log($"Message deleted, MessageId: {CurrentMessage.MessageId}");
-            MessageDeleted = true;
-            OnMessageOperationCompleted();
-            window.Close();
+            CompleteSuccessfulOperation(window);
         }
         catch (Exception ex)
         {
@@ -268,11 +273,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
     }
 
-    private static void CloseWindow(Window window)
-    {
-        // _loggingService.Log("Closing window");
-        window.Close();
-    }
+    private static void CloseWindow(Window window) => window.Close();
 
     private async Task ResubmitMessage(Window window)
     {
@@ -322,9 +323,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             InvalidateActiveMessages();
             _loggingService.Log($"Resent DLQ message: {CurrentMessage.MessageId}");
             MessageEntity?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
-            MessageDeleted = true;
-            OnMessageOperationCompleted();
-            window.Close();
+            CompleteSuccessfulOperation(window);
         }
         catch (Exception ex)
         {
@@ -405,9 +404,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         InvalidateBothTabs();
         _loggingService.Log($"Sent message: {message.MessageId} to dead-letter");
         collection?.RemoveConfirmedMessage(message, expectedCreatedAt);
-        MessageDeleted = true;
-        OnMessageOperationCompleted();
-        window.Close();
+        CompleteSuccessfulOperation(window);
         return;
 
         void InvalidateBothTabs()

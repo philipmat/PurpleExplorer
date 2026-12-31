@@ -8,7 +8,7 @@ public abstract class BaseHelper
 
     protected ServiceBusAdministrationClient GetManagementClient(ServiceBusConnectionString connectionString)
     {
-        string managementConnectionString = GetManagementConnectionString(connectionString.ConnectionString);
+        string managementConnectionString = NormalizeConnectionString(connectionString.ConnectionString, "5300");
 
         if (connectionString.UseManagedIdentity)
             return new ServiceBusAdministrationClient(managementConnectionString, new DefaultAzureCredential());
@@ -44,7 +44,7 @@ public abstract class BaseHelper
 
     protected ServiceBusClient GetServiceBusClient(ServiceBusConnectionString connectionString)
     {
-        string messagingConnectionString = GetMessagingConnectionString(connectionString.ConnectionString);
+        string messagingConnectionString = NormalizeConnectionString(connectionString.ConnectionString, "5672");
 
         if (connectionString.UseManagedIdentity)
             return new ServiceBusClient(messagingConnectionString, new DefaultAzureCredential());
@@ -147,6 +147,41 @@ public abstract class BaseHelper
                 $"The message was sent back to the {destinationKind}, but the original DLQ message could not be confirmed as removed. Refresh the DLQ before retrying to avoid sending a duplicate.",
                 ex);
         }
+    }
+
+    protected static async Task<long> PurgeMessageBatches(ServiceBusReceiver receiver, Func<int> getBatchSize)
+    {
+        long purgedCount = 0;
+        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
+        while (true)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
+                getBatchSize(), operationTimeout);
+            if (messages == null || messages.Count == 0) break;
+            purgedCount += messages.Count;
+        }
+
+        return purgedCount;
+    }
+
+    protected static async Task<long> TransferDlqMessageBatches(
+        ServiceBusReceiver receiver,
+        ServiceBusSender sender,
+        Func<int> getBatchSize)
+    {
+        long transferredCount = 0;
+        TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
+        while (true)
+        {
+            IReadOnlyList<ServiceBusReceivedMessage>? messages = await receiver.ReceiveMessagesAsync(
+                getBatchSize(), operationTimeout);
+            if (messages == null || messages.Count == 0) break;
+
+            IEnumerable<ServiceBusMessage> messagesToSend = messages.Select(m => new ServiceBusMessage(m));
+            transferredCount += await SendMessagesInBatches(sender, messagesToSend);
+        }
+
+        return transferredCount;
     }
 
     protected async Task PurgeSelectedMessages(
@@ -252,6 +287,18 @@ public abstract class BaseHelper
         return sentCount;
     }
 
+    internal static string GetDeadLetterPath(string entityPath) => $"{entityPath}/$DeadLetterQueue";
+
+    internal static string NormalizeConnectionString(string? connectionString, string port)
+    {
+        if (string.IsNullOrEmpty(connectionString))
+            return string.Empty;
+
+        return connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase)
+            ? EnsurePort(connectionString, port)
+            : connectionString;
+    }
+
     internal static void EnsureEntityCreationTime(DateTimeOffset expectedCreatedAt, DateTimeOffset currentCreatedAt)
     {
         if (expectedCreatedAt == default || expectedCreatedAt != currentCreatedAt)
@@ -303,29 +350,7 @@ public abstract class BaseHelper
         return messages;
     }
 
-    private string GetManagementConnectionString(string? connectionString)
-    {
-        if (string.IsNullOrEmpty(connectionString))
-            return string.Empty;
-
-        // If emulator mode, ensure port 5300 for management operations
-        if (connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase))
-            return EnsurePort(connectionString, "5300");
-        return connectionString;
-    }
-
-    private string GetMessagingConnectionString(string? connectionString)
-    {
-        if (string.IsNullOrEmpty(connectionString))
-            return string.Empty;
-
-        // If emulator mode, ensure port 5672 for messaging operations
-        if (connectionString.Contains("UseDevelopmentEmulator=true", StringComparison.OrdinalIgnoreCase))
-            return EnsurePort(connectionString, "5672");
-        return connectionString;
-    }
-
-    private string EnsurePort(string connectionString, string port)
+    private static string EnsurePort(string connectionString, string port)
     {
         // Parse the connection string to modify the Endpoint
         string[] parts = connectionString.Split(';');
