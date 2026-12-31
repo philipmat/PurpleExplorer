@@ -297,16 +297,7 @@ public class MessageDetailsWindowViewModel : ViewModelBase
 
         try
         {
-            if (Subscription is { Topic: not null } subscription)
-            {
-                if (_invalidateTopicMessages != null)
-                    _invalidateTopicMessages(connectionString, subscription.Topic.Name);
-                else
-                    subscription.InvalidateMessages(false);
-            }
-            else
-                Queue?.InvalidateMessages(false);
-
+            InvalidateActiveMessages();
             DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
             if (Subscription is { Topic: not null })
                 await _topicHelper.ResubmitDlqMessage(
@@ -322,6 +313,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
             else
                 throw new InvalidOperationException("The message's queue or subscription is no longer available.");
 
+            // Again: the active messages may have been retrieved while the message was being sent.
+            InvalidateActiveMessages();
             _loggingService.Log($"Resent DLQ message: {CurrentMessage.MessageId}");
             MessageEntity?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             MessageDeleted = true;
@@ -330,10 +323,24 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            // The message may have been sent even though the operation failed.
+            InvalidateActiveMessages();
             MessageEntity?.InvalidateMessages(true);
             _loggingService.Log($"Error resubmitting message: {ex.Message}");
             OnMessageOperationCompleted();
             await MessageBoxHelper.ShowError($"Could not resubmit the message: {ex.Message}", window);
+        }
+
+        return;
+
+        void InvalidateActiveMessages()
+        {
+            if (Subscription is not { Topic: { } topic } subscription)
+                Queue?.InvalidateMessages(false);
+            else if (_invalidateTopicMessages != null)
+                _invalidateTopicMessages(connectionString, topic.Name);
+            else
+                subscription.InvalidateMessages(false);
         }
     }
 

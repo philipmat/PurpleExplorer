@@ -176,6 +176,27 @@ public class MessageWindowTests
     });
 
     [AvaloniaFact]
+    public Task ResubmitInvalidatesActiveMessagesRetrievedWhileSending() => WithMainWindow(async (main, vm) =>
+    {
+        var queue = vm.FilteredServiceBuses[0].Queues.First(q => q.DlqCount > 0);
+        await Select(vm, queue);
+        var active = queue.GetMessageSnapshot(false);
+        var details = CreateDetails(vm, vm.DlqMessages[0]);
+        var window = new MessageDetailsWindow { DataContext = details };
+        window.Show();
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        details.MessageOperationCompleted += (_, _) => completed.TrySetResult();
+
+        details.ResubmitMessageCommand.Execute(window);
+        Assert.True(active.Invalid);
+        active.Store([], true, 100, MessageFetchOrder.Earliest);
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.True(details.MessageDeleted, vm.LoggingService.Logs);
+        Assert.True(active.Invalid);
+    });
+
+    [AvaloniaFact]
     public void MessageWindowSettingDefaultsToNewWindowsAndPersists()
     {
         Assert.Equal(MessageWindowPreference.NewWindow,
