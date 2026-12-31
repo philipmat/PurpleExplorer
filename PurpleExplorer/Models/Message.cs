@@ -10,7 +10,7 @@ public class Message
         CorrelationId = azureMessage.CorrelationId;
         DeliveryCount = azureMessage.DeliveryCount;
         ContentType = azureMessage.ContentType;
-        Label = azureMessage.Subject;
+        Subject = azureMessage.Subject;
         SequenceNumber = azureMessage.SequenceNumber;
         Size = azureMessage.Body != null ? azureMessage.Body.ToArray().Length : 0;
         TimeToLive = azureMessage.TimeToLive;
@@ -27,7 +27,7 @@ public class Message
     public string MessageId { get; set; }
     public string ContentType { get; set; }
     public string Content { get; set; }
-    public string Label { get; set; }
+    public string Subject { get; set; }
     public long Size { get; set; }
     public string CorrelationId { get; set; }
     public int DeliveryCount { get; set; }

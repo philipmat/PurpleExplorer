@@ -333,8 +333,8 @@
                                     <DataGridTextColumn Header="Content" SortMemberPath="Content"
                                                         Binding="{Binding Content}" Width="500"
                                                         MaxWidth="1000" />
-                                    <DataGridTextColumn Header="Label" SortMemberPath="Label"
-                                                        Binding="{Binding Label}" />
+                                    <DataGridTextColumn Header="Subject" SortMemberPath="Subject"
+                                                        Binding="{Binding Subject}" />
                                     <DataGridTextColumn Header="Size" SortMemberPath="Size"
                                                         Binding="{Binding Size}" />
                                     <DataGridTextColumn Header="Delivery Count" SortMemberPath="DeliveryCount"
@@ -361,8 +361,8 @@
                                                         Binding="{Binding EnqueueTimeUtc}" />
                                     <DataGridTextColumn Header="Dead-letter reason" SortMemberPath="DeadLetterReason"
                                                         Binding="{Binding DeadLetterReason}" />
-                                    <DataGridTextColumn Header="Label" SortMemberPath="Label"
-                                                        Binding="{Binding Label}" MaxWidth="1000" />
+                                    <DataGridTextColumn Header="Subject" SortMemberPath="Subject"
+                                                        Binding="{Binding Subject}" MaxWidth="1000" />
                                     <DataGridTextColumn Header="Size" SortMemberPath="Size"
                                                         Binding="{Binding Size}" />
                                     <DataGridTextColumn Header="Delivery Count" SortMemberPath="DeliveryCount"

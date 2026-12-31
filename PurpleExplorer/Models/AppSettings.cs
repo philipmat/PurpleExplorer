@@ -170,14 +170,14 @@ public class AppSettings : INotifyPropertyChanged
 
     private static MessageColumn[] DefaultActiveMessageColumns() =>
     [
-        new("SequenceNumber"), new("MessageId"), new("Content"), new("Label"),
+        new("SequenceNumber"), new("MessageId"), new("Content"), new("Subject"),
         new("Size"), new("DeliveryCount"), new("EnqueueTimeUtc")
     ];
 
     private static MessageColumn[] DefaultDlqMessageColumns() =>
     [
         new("SequenceNumber"), new("MessageId"), new("EnqueueTimeUtc"), new("DeadLetterReason"),
-        new("Label"), new("Size"), new("DeliveryCount"), new("Content")
+        new("Subject"), new("Size"), new("DeliveryCount"), new("Content")
     ];
 
     private static MessageColumn[] NormalizeColumns(MessageColumn[]? columns, MessageColumn[] defaults)
@@ -186,8 +186,10 @@ public class AppSettings : INotifyPropertyChanged
 
         var remaining = defaults.Select(column => column.Id).ToHashSet(StringComparer.Ordinal);
         var normalized = new List<MessageColumn>(defaults.Length);
-        foreach (var column in columns)
+        foreach (var saved in columns)
         {
+            // Layouts saved before the Label column was renamed still use its old id.
+            var column = saved?.Id == "Label" ? saved with { Id = "Subject" } : saved;
             if (column is not null && remaining.Remove(column.Id)) normalized.Add(column);
         }
 
