@@ -896,17 +896,16 @@ public class MainWindowViewModel : ViewModelBase
     {
         if (string.IsNullOrEmpty(SearchText)) return true;
 
-        if (IsRegex)
-            try
-            {
-                return Regex.IsMatch(text, SearchText, RegexOptions.IgnoreCase);
-            }
-            catch
-            {
-                return false;
-            }
+        if (!IsRegex) return text.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
 
-        return text.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
+        try
+        {
+            return Regex.IsMatch(text, SearchText, RegexOptions.IgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private async Task Refresh()
