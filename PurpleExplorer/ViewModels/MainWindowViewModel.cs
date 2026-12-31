@@ -438,6 +438,11 @@ public class MainWindowViewModel : ViewModelBase
 
             LoggingService.Log("Message sent");
         }
+        catch (Exception ex)
+        {
+            LoggingService.Log($"Error sending message: {ex.Message}");
+            await MessageBoxHelper.ShowError($"Could not send the message: {ex.Message}", OwnWindow);
+        }
         finally
         {
             IsBusy = false;
