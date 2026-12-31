@@ -135,13 +135,8 @@ public partial class AppSettingsWindow : Window
         bool canHide = columns.Count(column => column.IsVisible) > 1;
         if (columns.Select(column => column.Id).SequenceEqual(_shownColumnIds))
         {
-            // Same rows in the same order: update them in place, so the focused checkbox keeps the keyboard focus.
-            for (var index = 0; index < columns.Length; index++)
-            {
-                _columnCheckBoxes[index].IsChecked = columns[index].IsVisible;
-                _columnCheckBoxes[index].IsEnabled = !columns[index].IsVisible || canHide;
-            }
-
+            // Update rows in place so the focused checkbox keeps keyboard focus.
+            UpdateColumnCheckBoxes(columns, canHide);
             return;
         }
 
@@ -149,44 +144,55 @@ public partial class AppSettingsWindow : Window
         _columnCheckBoxes.Clear();
         _shownColumnIds = columns.Select(column => column.Id).ToArray();
         for (var index = 0; index < columns.Length; index++)
-        {
-            var column = columns[index];
-            var row = new Border { Classes = { "columnRow" }, Tag = index };
-            var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10 };
-            var handle = new TextBlock
-            {
-                Text = "⠿",
-                Tag = index,
-                Width = 28,
-                Height = 30,
-                Background = Brushes.Transparent,
-                TextAlignment = TextAlignment.Center,
-                Padding = new Thickness(0, 4),
-                FontSize = 18,
-                Opacity = 0.65,
-                VerticalAlignment = VerticalAlignment.Center,
-                Cursor = new Cursor(StandardCursorType.SizeAll)
-            };
-            handle.PointerPressed += OnColumnHandlePointerPressed;
-            handle.PointerMoved += OnColumnHandlePointerMoved;
-            handle.PointerReleased += OnColumnHandlePointerReleased;
-            handle.PointerCaptureLost += (_, _) => ClearDropFeedback();
+            MessageColumnRows.Children.Add(CreateColumnRow(columns[index], index, canHide));
+    }
 
-            var checkBox = new CheckBox
-            {
-                Content = column.Title,
-                IsChecked = column.IsVisible,
-                IsEnabled = !column.IsVisible || canHide,
-                VerticalAlignment = VerticalAlignment.Center,
-                Tag = index
-            };
-            checkBox.Click += OnColumnVisibilityChanged;
-            _columnCheckBoxes.Add(checkBox);
-            Grid.SetColumn(checkBox, 1);
-            layout.Children.Add(handle);
-            layout.Children.Add(checkBox);
-            row.Child = layout;
-            MessageColumnRows.Children.Add(row);
+    private Border CreateColumnRow(MessageColumn column, int index, bool canHide)
+    {
+        var row = new Border { Classes = { "columnRow" }, Tag = index };
+        var layout = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 10 };
+        var handle = new TextBlock
+        {
+            Text = "⠿",
+            Tag = index,
+            Width = 28,
+            Height = 30,
+            Background = Brushes.Transparent,
+            TextAlignment = TextAlignment.Center,
+            Padding = new Thickness(0, 4),
+            FontSize = 18,
+            Opacity = 0.65,
+            VerticalAlignment = VerticalAlignment.Center,
+            Cursor = new Cursor(StandardCursorType.SizeAll)
+        };
+        handle.PointerPressed += OnColumnHandlePointerPressed;
+        handle.PointerMoved += OnColumnHandlePointerMoved;
+        handle.PointerReleased += OnColumnHandlePointerReleased;
+        handle.PointerCaptureLost += (_, _) => ClearDropFeedback();
+
+        var checkBox = new CheckBox
+        {
+            Content = column.Title,
+            IsChecked = column.IsVisible,
+            IsEnabled = !column.IsVisible || canHide,
+            VerticalAlignment = VerticalAlignment.Center,
+            Tag = index
+        };
+        checkBox.Click += OnColumnVisibilityChanged;
+        _columnCheckBoxes.Add(checkBox);
+        Grid.SetColumn(checkBox, 1);
+        layout.Children.Add(handle);
+        layout.Children.Add(checkBox);
+        row.Child = layout;
+        return row;
+    }
+
+    private void UpdateColumnCheckBoxes(MessageColumn[] columns, bool canHide)
+    {
+        for (var index = 0; index < columns.Length; index++)
+        {
+            _columnCheckBoxes[index].IsChecked = columns[index].IsVisible;
+            _columnCheckBoxes[index].IsEnabled = !columns[index].IsVisible || canHide;
         }
     }
 
