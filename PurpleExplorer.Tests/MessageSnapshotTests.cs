@@ -117,5 +117,18 @@ public class MessageSnapshotTests
         Assert.Equal(dlq ? 4 : 5, entity.DlqCount);
     }
 
+    [Fact]
+    public async Task SecondOperationOnTheSameEntityIsRejectedUntilTheFirstEnds()
+    {
+        var entity = new TestCollection();
+        var pending = new TaskCompletionSource();
+        Task first = entity.RunExclusive(() => pending.Task);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => entity.RunExclusive(() => Task.CompletedTask));
+        pending.SetException(new TimeoutException());
+        await Assert.ThrowsAsync<TimeoutException>(() => first);
+        await entity.RunExclusive(() => Task.CompletedTask);
+    }
+
     private sealed class TestCollection : MessageCollection;
 }

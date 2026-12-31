@@ -164,6 +164,8 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         }
     }
 
+    private Task RunExclusive(Func<Task> operation) => MessageEntity?.RunExclusive(operation) ?? operation();
+
     private void OnMessageOperationCompleted() => MessageOperationCompleted?.Invoke(this, EventArgs.Empty);
 
     private void ToggleContentFormat()
@@ -236,19 +238,22 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
         try
         {
-            if (Subscription is { Topic: not null })
-                await _topicHelper.DeleteMessage(
-                    connectionString,
-                    Subscription.Topic.Name,
-                    Subscription.Name,
-                    CurrentMessage,
-                    CurrentMessage.IsDlq,
-                    expectedCreatedAt);
-            else if (Queue != null)
-                await _queueHelper.DeleteMessage(
-                    connectionString, Queue.Name, CurrentMessage, CurrentMessage.IsDlq, expectedCreatedAt);
-            else
-                throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            await RunExclusive(async () =>
+            {
+                if (Subscription is { Topic: not null })
+                    await _topicHelper.DeleteMessage(
+                        connectionString,
+                        Subscription.Topic.Name,
+                        Subscription.Name,
+                        CurrentMessage,
+                        CurrentMessage.IsDlq,
+                        expectedCreatedAt);
+                else if (Queue != null)
+                    await _queueHelper.DeleteMessage(
+                        connectionString, Queue.Name, CurrentMessage, CurrentMessage.IsDlq, expectedCreatedAt);
+                else
+                    throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            });
 
             MessageEntity?.RemoveConfirmedMessage(CurrentMessage, expectedCreatedAt);
             _loggingService.Log($"Message deleted, MessageId: {CurrentMessage.MessageId}");
@@ -299,19 +304,21 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         {
             InvalidateActiveMessages();
             DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
-            if (Subscription is { Topic: not null })
-                await _topicHelper.ResubmitDlqMessage(
-                    connectionString,
-                    Subscription.Topic.Name,
-                    Subscription.Name,
-                    CurrentMessage,
-                    expectedCreatedAt,
-                    body);
-
-            else if (Queue != null)
-                await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage, expectedCreatedAt, body);
-            else
-                throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            await RunExclusive(async () =>
+            {
+                if (Subscription is { Topic: not null })
+                    await _topicHelper.ResubmitDlqMessage(
+                        connectionString,
+                        Subscription.Topic.Name,
+                        Subscription.Name,
+                        CurrentMessage,
+                        expectedCreatedAt,
+                        body);
+                else if (Queue != null)
+                    await _queueHelper.ResubmitDlqMessage(connectionString, Queue.Name, CurrentMessage, expectedCreatedAt, body);
+                else
+                    throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            });
 
             // Again: the active messages may have been retrieved while the message was being sent.
             InvalidateActiveMessages();
@@ -370,17 +377,20 @@ public class MessageDetailsWindowViewModel : ViewModelBase
         DateTimeOffset expectedCreatedAt = MessageEntityCreatedAt.GetValueOrDefault();
         try
         {
-            if (Subscription is { Topic: not null } subscription)
-                await _topicHelper.DeadLetterMessage(
-                    connectionString,
-                    subscription.Topic.Name,
-                    subscription.Name,
-                    message.SequenceNumber,
-                    expectedCreatedAt);
-            else if (Queue is { } queue)
-                await _queueHelper.DeadLetterMessage(connectionString, queue.Name, message.SequenceNumber, expectedCreatedAt);
-            else
-                throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            await RunExclusive(async () =>
+            {
+                if (Subscription is { Topic: not null } subscription)
+                    await _topicHelper.DeadLetterMessage(
+                        connectionString,
+                        subscription.Topic.Name,
+                        subscription.Name,
+                        message.SequenceNumber,
+                        expectedCreatedAt);
+                else if (Queue is { } queue)
+                    await _queueHelper.DeadLetterMessage(connectionString, queue.Name, message.SequenceNumber, expectedCreatedAt);
+                else
+                    throw new InvalidOperationException("The message's queue or subscription is no longer available.");
+            });
         }
         catch (Exception ex)
         {

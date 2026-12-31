@@ -498,30 +498,33 @@ public class MainWindowViewModel : ViewModelBase
 
             LoggingService.Log($"Transferring {transferScope} in {dlqPath}... (might take some time)");
             if (selectedMessages.Count > 0)
-                foreach (Message message in selectedMessages)
+                await source.RunExclusive(async () =>
                 {
-                    if (queue != null)
-                        await _queueHelper.ResubmitDlqMessage(connectionString, queue.Name, message, expectedCreatedAt);
-                    else
-                        await _topicHelper.ResubmitDlqMessage(
-                            connectionString,
-                            topic!.Name,
-                            subscription!.Name,
-                            message,
-                            expectedCreatedAt);
+                    foreach (Message message in selectedMessages)
+                    {
+                        if (queue != null)
+                            await _queueHelper.ResubmitDlqMessage(connectionString, queue.Name, message, expectedCreatedAt);
+                        else
+                            await _topicHelper.ResubmitDlqMessage(
+                                connectionString,
+                                topic!.Name,
+                                subscription!.Name,
+                                message,
+                                expectedCreatedAt);
 
-                    transferCount++;
-                    source.RemoveConfirmedMessage(message, expectedCreatedAt);
-                    DlqMessages.Remove(message);
-                    if (CurrentMessage == message) CurrentMessage = null;
-                    RefreshTabHeaders();
-                }
+                        transferCount++;
+                        source.RemoveConfirmedMessage(message, expectedCreatedAt);
+                        DlqMessages.Remove(message);
+                        if (CurrentMessage == message) CurrentMessage = null;
+                        RefreshTabHeaders();
+                    }
+                });
             else
             {
                 source.InvalidateMessages(true);
-                transferCount = queue != null
+                await source.RunExclusive(async () => transferCount = queue != null
                     ? await _queueHelper.TransferDlqMessages(connectionString, queue.Name)
-                    : await _topicHelper.TransferDlqMessages(connectionString, topic!.Name, subscription!.Name);
+                    : await _topicHelper.TransferDlqMessages(connectionString, topic!.Name, subscription!.Name));
                 source.ClearDlqMessages();
                 if (queue == CurrentQueue && subscription == CurrentSubscription)
                 {
@@ -607,23 +610,22 @@ public class MainWindowViewModel : ViewModelBase
                     if (CurrentMessage == message) CurrentMessage = null;
                 }
 
-                if (queue != null)
-                    await _queueHelper.PurgeSelectedMessages(
+                await messageCollection.RunExclusive(() => queue != null
+                    ? _queueHelper.PurgeSelectedMessages(
                         connectionString,
                         queue.Name,
                         isDlq,
                         messagesBySequenceNumber.Keys,
                         OnMessagePurged,
-                        expectedCreatedAt);
-                else
-                    await _topicHelper.PurgeSelectedMessages(
+                        expectedCreatedAt)
+                    : _topicHelper.PurgeSelectedMessages(
                         connectionString,
                         topic!.Name,
                         subscription!.Name,
                         isDlq,
                         messagesBySequenceNumber.Keys,
                         OnMessagePurged,
-                        expectedCreatedAt);
+                        expectedCreatedAt));
 
                 if (purgedCount != selectedMessages.Length)
                     throw new InvalidOperationException(
@@ -632,9 +634,9 @@ public class MainWindowViewModel : ViewModelBase
             else
             {
                 messageCollection.InvalidateMessages(isDlq);
-                purgedCount = queue != null
+                await messageCollection.RunExclusive(async () => purgedCount = queue != null
                     ? await _queueHelper.PurgeMessages(connectionString, queue.Name, isDlq)
-                    : await _topicHelper.PurgeMessages(connectionString, topic!.Name, subscription!.Name, isDlq);
+                    : await _topicHelper.PurgeMessages(connectionString, topic!.Name, subscription!.Name, isDlq));
 
                 // A receive can return empty while deferred or locked messages remain peekable.
                 messageCollection.GetMessageSnapshot(isDlq).Clear();

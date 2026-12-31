@@ -11,6 +11,7 @@ public abstract class MessageCollection : ReactiveObject
 
     // These are needed to be set before fetching messages, in the second constructor
     private long _messageCount;
+    private bool _isOperationRunning;
 
     protected MessageCollection() { }
 
@@ -79,6 +80,27 @@ public abstract class MessageCollection : ReactiveObject
         else if (MessageCount > 0)
         {
             MessageCount--;
+        }
+    }
+
+    /// <summary>
+    ///     Runs an operation that receives messages. Two at once would peek-lock each other's messages, so a second one
+    ///     is rejected.
+    /// </summary>
+    internal async Task RunExclusive(Func<Task> operation)
+    {
+        if (_isOperationRunning)
+            throw new InvalidOperationException(
+                "Another operation is still running on this queue or subscription. Wait for it to finish and try again.");
+
+        _isOperationRunning = true;
+        try
+        {
+            await operation();
+        }
+        finally
+        {
+            _isOperationRunning = false;
         }
     }
 
