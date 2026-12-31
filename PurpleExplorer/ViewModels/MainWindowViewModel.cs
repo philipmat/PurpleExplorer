@@ -311,8 +311,8 @@ public class MainWindowViewModel : ViewModelBase
                 ConnectionString = connectionString
             };
 
-            serviceBusResource.AddQueues(queues.ToArray());
-            serviceBusResource.AddTopics(topics.ToArray());
+            serviceBusResource.AddQueues([.. queues]);
+            serviceBusResource.AddTopics([.. topics]);
             ConnectedServiceBuses.Add(serviceBusResource);
             LoggingService.Log($"Connected to Service Bus: {namespaceInfo.Name}");
             return true;
@@ -557,7 +557,7 @@ public class MainWindowViewModel : ViewModelBase
         if (selectedItems == null) return;
 
         ObservableCollection<Message> visibleMessages = isDlq ? DlqMessages : Messages;
-        Message[] selectedMessages = selectedItems.Cast<Message>().ToArray();
+        Message[] selectedMessages = [.. selectedItems.Cast<Message>()];
         if (selectedMessages.Any(message => !visibleMessages.Contains(message))) return;
 
         ServiceBusQueue? queue = CurrentQueue;
@@ -692,9 +692,8 @@ public class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        string[] names = sourceTopic.Subscriptions.Select(item => item.Name)
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        string[] names = [.. sourceTopic.Subscriptions.Select(item => item.Name)
+            .Order(StringComparer.OrdinalIgnoreCase)];
         string? name = await SubscriptionDialog.ChooseSubscription(topic.Name, names);
         if (name == null) return;
 
@@ -789,9 +788,8 @@ public class MainWindowViewModel : ViewModelBase
         foreach (ServiceBusTopic topic in serviceBusResource.Topics)
         {
             bool topicMatches = resourceMatches || Matches(topic.Name);
-            List<ServiceBusSubscription> visibleSubscriptions = topic.Subscriptions.Where(subscription =>
-                    (topicMatches || Matches(subscription.Name)) && (!ShowDlqOnly || subscription.DlqCount > 0))
-                .ToList();
+            List<ServiceBusSubscription> visibleSubscriptions = [.. topic.Subscriptions.Where(subscription =>
+                    (topicMatches || Matches(subscription.Name)) && (!ShowDlqOnly || subscription.DlqCount > 0))];
             if (visibleSubscriptions.Count == 0 && (!topicMatches || ShowDlqOnly)) continue;
 
             if (ShowEntriesWithMessages &&
@@ -806,11 +804,10 @@ public class MainWindowViewModel : ViewModelBase
             visibleTopics.Add(filteredTopic);
         }
 
-        List<ServiceBusQueue> visibleQueues = serviceBusResource.Queues.Where(queue =>
+        List<ServiceBusQueue> visibleQueues = [.. serviceBusResource.Queues.Where(queue =>
                 (resourceMatches || Matches(queue.Name)) &&
                 (!ShowDlqOnly || queue.DlqCount > 0) &&
-                (!ShowEntriesWithMessages || queue.MessageCount > 0))
-            .ToList();
+                (!ShowEntriesWithMessages || queue.MessageCount > 0))];
         foreach (ServiceBusQueue queue in visibleQueues)
             queue.ServiceBus = filteredResource;
 
