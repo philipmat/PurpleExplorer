@@ -145,7 +145,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             {
                 ReceiveMode = ServiceBusReceiveMode.ReceiveAndDelete
             });
-        return await PurgeMessages(receiver, () => appSettings.TopicMessageFetchCount);
+        return await PurgeMessageBatches(receiver, () => appSettings.TopicMessageFetchCount);
     }
 
     public Task PurgeSelectedMessages(
@@ -184,7 +184,7 @@ public class TopicHelper(AppSettings appSettings) : BaseHelper, ITopicHelper
             });
         ServiceBusSender? sender = client.CreateSender(topicPath);
 
-        return await TransferDlqMessages(receiver, sender, () => appSettings.TopicMessageFetchCount);
+        return await TransferDlqMessageBatches(receiver, sender, () => appSettings.TopicMessageFetchCount);
     }
 
     public async Task ResubmitDlqMessage(

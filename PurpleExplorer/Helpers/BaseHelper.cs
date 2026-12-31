@@ -149,7 +149,7 @@ public abstract class BaseHelper
         }
     }
 
-    protected static async Task<long> PurgeMessages(ServiceBusReceiver receiver, Func<int> getBatchSize)
+    protected static async Task<long> PurgeMessageBatches(ServiceBusReceiver receiver, Func<int> getBatchSize)
     {
         long purgedCount = 0;
         TimeSpan operationTimeout = TimeSpan.FromSeconds(5);
@@ -164,7 +164,7 @@ public abstract class BaseHelper
         return purgedCount;
     }
 
-    protected static async Task<long> TransferDlqMessages(
+    protected static async Task<long> TransferDlqMessageBatches(
         ServiceBusReceiver receiver,
         ServiceBusSender sender,
         Func<int> getBatchSize)

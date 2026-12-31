@@ -33,10 +33,10 @@ public class BulkMessageTests
     private sealed class BulkHelper : BaseHelper
     {
         public static Task<long> Purge(ServiceBusReceiver receiver, Func<int> getBatchSize) =>
-            PurgeMessages(receiver, getBatchSize);
+            PurgeMessageBatches(receiver, getBatchSize);
 
         public static Task<long> Transfer(ServiceBusReceiver receiver, ServiceBusSender sender, Func<int> getBatchSize) =>
-            TransferDlqMessages(receiver, sender, getBatchSize);
+            TransferDlqMessageBatches(receiver, sender, getBatchSize);
     }
 
     private sealed class TestReceiver : ServiceBusReceiver

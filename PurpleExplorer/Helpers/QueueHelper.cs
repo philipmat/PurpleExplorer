@@ -143,7 +143,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             {
                 ReceiveMode = ServiceBusReceiveMode.ReceiveAndDelete
             });
-        return await PurgeMessages(receiver, () => appSettings.QueueMessageFetchCount);
+        return await PurgeMessageBatches(receiver, () => appSettings.QueueMessageFetchCount);
     }
 
     public Task PurgeSelectedMessages(
@@ -178,7 +178,7 @@ public class QueueHelper(AppSettings appSettings) : BaseHelper, IQueueHelper
             });
         ServiceBusSender? sender = client.CreateSender(queuePath);
 
-        return await TransferDlqMessages(receiver, sender, () => appSettings.QueueMessageFetchCount);
+        return await TransferDlqMessageBatches(receiver, sender, () => appSettings.QueueMessageFetchCount);
     }
 
     public async Task<ServiceBusQueue> GetQueue(ServiceBusConnectionString connectionString, string queuePath)
