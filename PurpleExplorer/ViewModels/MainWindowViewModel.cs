@@ -544,10 +544,7 @@ public class MainWindowViewModel : ViewModelBase
         }
         finally
         {
-            IsBusy = false;
-            RefreshMessageFilterResults();
-            RefreshTabHeaders();
-            RefreshRetrievalStatuses();
+            FinishMessageOperation();
         }
     }
 
@@ -653,10 +650,7 @@ public class MainWindowViewModel : ViewModelBase
         }
         finally
         {
-            IsBusy = false;
-            RefreshMessageFilterResults();
-            RefreshTabHeaders();
-            RefreshRetrievalStatuses();
+            FinishMessageOperation();
         }
     }
 
@@ -1072,11 +1066,16 @@ public class MainWindowViewModel : ViewModelBase
         }
         finally
         {
-            IsBusy = false;
-            RefreshMessageFilterResults();
-            RefreshTabHeaders();
-            RefreshRetrievalStatuses();
+            FinishMessageOperation();
         }
+    }
+
+    private void FinishMessageOperation()
+    {
+        IsBusy = false;
+        RefreshMessageFilterResults();
+        RefreshTabHeaders();
+        RefreshRetrievalStatuses();
     }
 
     private void LogMessageLoad(MessageCollection entity, bool isDlq, bool fromCache)
