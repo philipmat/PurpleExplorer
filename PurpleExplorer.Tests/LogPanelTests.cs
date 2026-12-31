@@ -4,10 +4,13 @@ namespace PurpleExplorer.Tests;
 
 public class LogPanelTests
 {
-    [AvaloniaFact]
-    public void DraggingDividerUpExpandsLogAndShrinksMessages()
+    [AvaloniaTheory]
+    [InlineData("{}", 100)]
+    [InlineData("{\"LogPanelHeight\":175}", 175)]
+    public void LogHeightRestoresAndUpdatesWhenDraggingDivider(string settingsJson, double expectedHeight)
     {
-        Locator.CurrentMutable.RegisterConstant(new AppState(), typeof(IAppState));
+        var state = new AppState { AppSettings = JsonConvert.DeserializeObject<AppSettings>(settingsJson)! };
+        Locator.CurrentMutable.RegisterConstant(state, typeof(IAppState));
         var window = new MainWindow
         {
             PromptForConnectionOnOpen = false, DataContext = new MainWindowViewModel(), Width = 1200, Height = 700
@@ -19,7 +22,7 @@ public class LogPanelTests
             var splitter = window.FindControl<GridSplitter>("LogSplitter")!;
             var log = window.FindControl<TextBox>("LogBox")!;
             var messages = window.FindControl<TabControl>("MessageTabs")!;
-            var logHeight = log.Bounds.Height;
+            Assert.Equal(expectedHeight, log.Bounds.Height);
             var messagesHeight = messages.Bounds.Height;
             var start = splitter.TranslatePoint(new Point(splitter.Bounds.Width / 2, splitter.Bounds.Height / 2), window)!.Value;
             var end = start.WithY(start.Y - 60);
@@ -30,8 +33,10 @@ public class LogPanelTests
             window.MouseUp(end, MouseButton.Left);
             window.UpdateLayout();
 
-            Assert.Equal(logHeight + 60, log.Bounds.Height);
+            Assert.Equal(expectedHeight + 60, log.Bounds.Height);
             Assert.Equal(messagesHeight - 60, messages.Bounds.Height);
+            var saved = JsonConvert.SerializeObject(state);
+            Assert.Equal(log.Bounds.Height, JsonConvert.DeserializeObject<AppState>(saved)!.AppSettings.LogPanelHeight);
         }
         finally
         {

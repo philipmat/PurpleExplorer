@@ -89,7 +89,8 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" MinHeight="120" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="100" MinHeight="40" />
+            <RowDefinition Height="{Binding AppSettings.LogPanelHeight, Mode=TwoWay, Converter={StaticResource GridLengthConverter}}"
+                           MinHeight="40" />
         </Grid.RowDefinitions>
 
         <!-- Hides itself when the menu is exported to the OS menu bar (macOS). -->

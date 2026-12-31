@@ -91,6 +91,12 @@ public class AppSettings : INotifyPropertyChanged
         set => SetField(ref field, value);
     } = 400;
 
+    public double LogPanelHeight
+    {
+        get;
+        set => SetField(ref field, value);
+    } = 100;
+
     public string NewSubscriptionPrefix
     {
         get;
