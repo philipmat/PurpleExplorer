@@ -20,6 +20,9 @@ public class MessageDetailsWindow : Window
     /// <summary>The main window that opened the current message; this window closes along with it.</summary>
     internal MainWindow? Opener { get; private set; }
 
+    /// <summary>The window's place among the stepped positions of open message windows.</summary>
+    internal int CascadeSlot { get; init; }
+
     /// <summary>Shows a message, replacing the current one if there is any.</summary>
     internal void SetMessage(MessageDetailsWindowViewModel viewModel, MainWindow opener)
     {

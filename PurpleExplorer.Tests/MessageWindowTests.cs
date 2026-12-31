@@ -176,6 +176,19 @@ public class MessageWindowTests
     });
 
     [AvaloniaFact]
+    public Task NewWindowTakesAFreeCascadePosition() => WithMainWindow(async (main, vm) =>
+    {
+        await Select(vm, vm.FilteredServiceBuses[0].Queues.First(q => q.MessageCount > 2));
+        main.OpenMessageWindow(vm.Messages[0]);
+        main.OpenMessageWindow(vm.Messages[1]);
+        OpenWindows(main)[0].Close();
+        Dispatcher.UIThread.RunJobs();
+        main.OpenMessageWindow(vm.Messages[2]);
+
+        Assert.Equal([1, 0], OpenWindows(main).Select(window => window.CascadeSlot));
+    });
+
+    [AvaloniaFact]
     public Task ResubmitInvalidatesActiveMessagesRetrievedWhileSending() => WithMainWindow(async (main, vm) =>
     {
         var queue = vm.FilteredServiceBuses[0].Queues.First(q => q.DlqCount > 0);

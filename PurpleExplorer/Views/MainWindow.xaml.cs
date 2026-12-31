@@ -9,6 +9,8 @@ namespace PurpleExplorer.Views;
 
 public class MainWindow : Window
 {
+    private const int CascadeLength = 8;
+
     // Shared by all main windows, so that reusing the message window leaves only one in the whole app.
     private static readonly List<MessageDetailsWindow> MessageWindows = [];
 
@@ -82,7 +84,7 @@ public class MainWindow : Window
         }
 
         // Shown without an owner: an owned window would always stay above this one.
-        var window = new MessageDetailsWindow();
+        var window = new MessageDetailsWindow { CascadeSlot = NextCascadeSlot() };
         window.SetMessage(viewModel, this);
         window.Position = GetMessageWindowPosition(window);
         window.Closed += (_, _) => MessageWindows.Remove(window);
@@ -275,12 +277,18 @@ public class MainWindow : Window
         open.CurrentMessage?.IsDlq == candidate.CurrentMessage?.IsDlq &&
         open.CurrentMessage?.SequenceNumber == candidate.CurrentMessage?.SequenceNumber;
 
+    /// <summary>The first cascade position without an open window; positions repeat once all are taken.</summary>
+    private static int NextCascadeSlot() =>
+        Enumerable.Range(0, CascadeLength)
+            .Except(MessageWindows.Select(window => window.CascadeSlot))
+            .DefaultIfEmpty(MessageWindows.Count % CascadeLength)
+            .First();
+
     /// <summary>Centers a message window over this one, stepped so that several open windows do not hide each other.</summary>
-    private PixelPoint GetMessageWindowPosition(Window window)
+    private PixelPoint GetMessageWindowPosition(MessageDetailsWindow window)
     {
         const int cascadeStep = 28;
-        const int cascadeLength = 8;
-        double offset = MessageWindows.Count % cascadeLength * cascadeStep;
+        double offset = window.CascadeSlot * cascadeStep;
         PixelSize size = PixelSize.FromSize(new Size(window.Width, window.Height), DesktopScaling);
         PixelPoint position = Position + PixelPoint.FromPoint(
             new Point((Bounds.Width - window.Width) / 2 + offset, (Bounds.Height - window.Height) / 2 + offset),
