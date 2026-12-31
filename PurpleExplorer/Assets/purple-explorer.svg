@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Purple Explorer</title>
+  <defs>
+    <linearGradient id="tile" x1="64" y1="0" x2="448" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A66BFF" />
+      <stop offset="0.5" stop-color="#6D2FD6" />
+      <stop offset="1" stop-color="#3B1287" />
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="180" x2="0" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#E6DAFF" />
+    </linearGradient>
+    <linearGradient id="amber" x1="310" y1="290" x2="450" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFC94D" />
+      <stop offset="1" stop-color="#FF8A1F" />
+    </linearGradient>
+    <!-- Cuts a gap around the magnifier so it stays distinct from the envelope at small sizes. -->
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect width="512" height="512" fill="#FFFFFF" />
+      <circle cx="360" cy="350" r="88" fill="#000000" />
+      <path d="M404 394 L444 434" stroke="#000000" stroke-width="62" stroke-linecap="round" />
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#tile)" />
+
+  <!-- Queue of messages -->
+  <g mask="url(#gap)">
+    <path d="M132 124 a20 20 0 0 1 20 -20 h192 a20 20 0 0 1 20 20 v6 h-232 z" fill="#FFFFFF" fill-opacity="0.35" />
+    <path d="M104 164 a22 22 0 0 1 22 -22 h244 a22 22 0 0 1 22 22 v6 h-288 z" fill="#FFFFFF" fill-opacity="0.6" />
+    <rect x="76" y="182" width="344" height="222" rx="30" fill="url(#paper)" />
+    <path d="M100 212 L230 306 Q248 319 266 306 L396 212" fill="none" stroke="#6D2FD6" stroke-width="22"
+          stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  <!-- Magnifier -->
+  <path d="M406 396 L444 434" stroke="url(#amber)" stroke-width="34" stroke-linecap="round" />
+  <circle cx="360" cy="350" r="58" fill="#FFFFFF" fill-opacity="0.16" stroke="url(#amber)" stroke-width="24" />
+  <path d="M328 344 a33 33 0 0 1 26 -26" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"
+        stroke-opacity="0.85" />
+</svg>
